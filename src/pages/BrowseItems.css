@@ -1,0 +1,137 @@
+
+.browse-page {
+  min-height: 100vh;
+  background: #f5f7fb;
+}
+
+.browse-header {
+  background: white;
+  padding: 18px 5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.browse-header h2 {
+  color: #123b65;
+  margin: 0;
+}
+
+.browse-header button {
+  background: #123b65;
+  color: white;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.browse-content {
+  max-width: 1100px;
+  margin: auto;
+  padding: 40px 20px;
+}
+
+.browse-content h1 {
+  color: #123b65;
+  margin-bottom: 8px;
+}
+
+.browse-subtitle {
+  color: #64748b;
+  margin-bottom: 25px;
+}
+
+.browse-search {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 30px;
+}
+
+.browse-search input,
+.browse-search select {
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: white;
+  font-size: 14px;
+}
+
+.browse-search input {
+  flex: 1;
+}
+
+.items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.browse-item-card {
+  background: white;
+  padding: 22px;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+}
+
+.item-type {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.item-type.lost {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.item-type.found {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.browse-item-card h3 {
+  color: #123b65;
+  margin-bottom: 5px;
+}
+
+.item-category {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.browse-item-card > p {
+  line-height: 1.5;
+}
+
+.item-details {
+  border-top: 1px solid #e5e7eb;
+  margin-top: 18px;
+  padding-top: 10px;
+  font-size: 13px;
+}
+
+.view-item-button {
+  width: 100%;
+  margin-top: 12px;
+  padding: 11px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.view-item-button:hover,
+.browse-header button:hover {
+  opacity: 0.9;
+}
+
+@media (max-width: 600px) {
+  .browse-search {
+    flex-direction: column;
+  }
+}

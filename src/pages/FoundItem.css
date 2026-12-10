@@ -1,0 +1,83 @@
+
+.found-page {
+  min-height: 100vh;
+  width: 100%;
+  padding: 40px 20px;
+  background: #f5f7fb;
+}
+
+.found-container {
+  max-width: 750px;
+  margin: auto;
+  background: white;
+  padding: 40px;
+  border-radius: 12px;
+  box-shadow: 0 3px 15px rgba(0,0,0,0.05);
+}
+
+.found-back {
+  background: none;
+  border: none;
+  color: #2563eb;
+  cursor: pointer;
+  margin-bottom: 25px;
+  font-size: 14px;
+}
+
+.found-container h1 {
+  color: #123b65;
+  margin-bottom: 10px;
+}
+
+.found-container > p {
+  color: #64748b;
+  margin-bottom: 30px;
+}
+
+.found-container form {
+  display: flex;
+  flex-direction: column;
+}
+
+.found-container label {
+  font-size: 14px;
+  font-weight: bold;
+  color: #334155;
+  margin-bottom: 8px;
+}
+
+.found-container input,
+.found-container select,
+.found-container textarea {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  margin-bottom: 22px;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+}
+
+.found-container textarea {
+  resize: vertical;
+}
+
+.found-submit {
+  padding: 14px;
+  background: #123b65;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.found-submit:hover {
+  background: #1e4f80;
+}
+
+@media (max-width: 600px) {
+  .found-container {
+    padding: 25px 20px;
+  }
+}
