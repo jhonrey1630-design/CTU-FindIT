@@ -1,5 +1,5 @@
-
 import { useState } from 'react'
+import { registerStudent } from '../data/lostFoundData'
 import './Register.css'
 
 type RegisterProps = {
@@ -7,54 +7,114 @@ type RegisterProps = {
   onBack: () => void
 }
 
+function EyeIcon({ open }: { open: boolean }) {
+  if (open) {
+    return (
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94" />
+        <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.43" />
+        <line x1="1" y1="1" x2="23" y2="23" />
+      </svg>
+    )
+  }
+
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  )
+}
+
+function getStrengthInfo(pw: string) {
+  const checks = {
+    minChars: pw.length >= 8,
+    upper: /[A-Z]/.test(pw),
+    lower: /[a-z]/.test(pw),
+    number: /[0-9]/.test(pw),
+    symbol: /[^A-Za-z0-9]/.test(pw),
+  }
+
+  const score = Object.values(checks).filter(Boolean).length
+
+  if (!pw) {
+    return { label: 'Weak', percent: 0, color: '#cbd5e1', checks }
+  }
+  if (score <= 2) {
+    return { label: 'Weak', percent: 35, color: '#ef4444', checks }
+  }
+  if (score <= 4) {
+    return { label: 'Medium', percent: 70, color: '#f59e0b', checks }
+  }
+  return { label: 'Strong', percent: 100, color: '#16a34a', checks }
+}
+
 function Register({ onLogin, onBack }: RegisterProps) {
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+
+  const strength = getStrengthInfo(password)
 
   function handleRegister(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
     const formData = new FormData(e.currentTarget)
+    const fullName = String(formData.get('fullName') || '')
+    const studentId = String(formData.get('studentId') || '')
+    const email = String(formData.get('email') || '')
 
-    const fullName = String(formData.get('fullName')).trim()
-    const studentId = String(formData.get('studentId')).trim()
-    const email = String(formData.get('email')).trim().toLowerCase()
-    const password = String(formData.get('password'))
-    const confirmPassword = String(formData.get('confirmPassword'))
+    if (!password.trim()) {
+      setSuccess('')
+      setError('Password cannot be blank or spaces only.')
+      return
+    }
 
     if (password !== confirmPassword) {
+      setSuccess('')
       setError('Passwords do not match.')
       return
     }
 
-    const users = JSON.parse(
-      localStorage.getItem('ctuFindITUsers') || '[]'
-    )
-
-    const existingUser = users.find(
-      (user: { email: string }) => user.email === email
-    )
-
-    if (existingUser) {
-      setError('This email is already registered.')
+    const result = registerStudent(fullName, studentId, email, password)
+    if (!result.ok) {
+      setSuccess('')
+      setError(result.message)
       return
     }
 
-    users.push({
-      fullName,
-      studentId,
-      email,
-      password
-    })
-
-    localStorage.setItem('ctuFindITUsers', JSON.stringify(users))
-
-    alert('Account created successfully! You can now log in.')
-    onLogin()
+    setError('')
+    setSuccess('Account created! You can now log in.')
+    setPassword('')
+    setConfirmPassword('')
+    e.currentTarget.reset()
   }
 
   return (
-    <div className="register-page">
-      <div className="register-card">
+    <div className="auth-page">
+      <div className="auth-card">
         <h1>CTU FindIT</h1>
         <h2>Create an Account</h2>
         <p>Register using your student information.</p>
@@ -85,34 +145,108 @@ function Register({ onLogin, onBack }: RegisterProps) {
           />
 
           <label>Password</label>
-          <input
-            type="password"
-            name="password"
-            placeholder="Create a password"
-            required
-          />
+          <div className="password-field">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              name="password"
+              placeholder="Create a password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <button
+              type="button"
+              className="toggle-password-btn"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              <EyeIcon open={showPassword} />
+            </button>
+          </div>
+
+          <div style={{ marginTop: '8px', marginBottom: '12px' }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                fontSize: '12px',
+                marginBottom: '4px',
+              }}
+            >
+              <span>Password Strength</span>
+              <strong style={{ color: strength.color }}>{strength.label}</strong>
+            </div>
+
+            <div
+              style={{
+                height: '6px',
+                width: '100%',
+                backgroundColor: '#e2e8f0',
+                borderRadius: '999px',
+                overflow: 'hidden',
+              }}
+            >
+              <div
+                style={{
+                  height: '100%',
+                  width: `${strength.percent}%`,
+                  backgroundColor: strength.color,
+                  transition: 'width 0.2s ease, background-color 0.2s ease',
+                }}
+              />
+            </div>
+
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '8px',
+                marginTop: '8px',
+                fontSize: '12px',
+              }}
+            >
+              <span style={{ color: strength.checks.minChars ? '#16a34a' : '#64748b' }}>
+                {strength.checks.minChars ? '✓' : '•'} 8 Chars
+              </span>
+              <span style={{ color: strength.checks.upper ? '#16a34a' : '#64748b' }}>
+                {strength.checks.upper ? '✓' : '•'} A-Z
+              </span>
+              <span style={{ color: strength.checks.lower ? '#16a34a' : '#64748b' }}>
+                {strength.checks.lower ? '✓' : '•'} a-z
+              </span>
+              <span style={{ color: strength.checks.number ? '#16a34a' : '#64748b' }}>
+                {strength.checks.number ? '✓' : '•'} 123
+              </span>
+              <span style={{ color: strength.checks.symbol ? '#16a34a' : '#64748b' }}>
+                {strength.checks.symbol ? '✓' : '•'} @#$
+              </span>
+            </div>
+          </div>
 
           <label>Confirm Password</label>
           <input
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             name="confirmPassword"
             placeholder="Confirm your password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
             required
           />
 
           {error && <p className="error-message">{error}</p>}
+          {success && <p className="success-message">{success}</p>}
 
-          <button type="submit" className="register-button">
+          <button type="submit" className="auth-button">
             Create Account
           </button>
         </form>
 
-        <p className="register-switch">
+        <p className="auth-switch">
           Already have an account?{' '}
           <button type="button" onClick={onLogin}>Login</button>
         </p>
 
-        <button className="register-back" onClick={onBack}>
+        <button type="button" className="back-button" onClick={onBack}>
           Back to Home
         </button>
       </div>

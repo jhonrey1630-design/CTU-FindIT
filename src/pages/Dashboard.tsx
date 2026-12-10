@@ -1,23 +1,44 @@
-
-import { motion } from 'motion/react'
-import './Dashboard.css'
+import { motion } from "motion/react";
+import {
+  getCurrentUser,
+  getItems,
+  logoutStudent,
+  type CampusItem,
+} from "../data/lostFoundData";
+import "./Dashboard.css";
 
 type DashboardProps = {
-  onLogout: () => void
-  onReportLost: () => void
-  onReportFound: () => void
-  onBrowseItems: () => void
-}
+  onLogout: () => void;
+  onReportLost: () => void;
+  onReportFound: () => void;
+  onBrowseItems: () => void;
+};
 
 function Dashboard({
   onLogout,
   onReportLost,
   onReportFound,
-  onBrowseItems
+  onBrowseItems,
 }: DashboardProps) {
+  const currentUser = getCurrentUser();
+  const allItems: CampusItem[] = getItems();
+
+  const lostCount = allItems.filter((item) => item.kind === "lost").length;
+  const foundCount = allItems.filter((item) => item.kind === "found").length;
+
+  const myItems = currentUser
+    ? allItems.filter((item) => item.reportedBy === currentUser.email)
+    : allItems;
+
+  const recentItems = myItems.slice(0, 3);
+
+  function handleLogout() {
+    logoutStudent();
+    onLogout();
+  }
+
   return (
     <div className="dashboard">
-
       {/* Navigation */}
       <motion.nav
         className="top-nav"
@@ -31,20 +52,21 @@ function Dashboard({
         </a>
 
         <div className="nav-links">
-          <a href="#overview" className="nav-active">Home</a>
+          <a href="#overview" className="nav-active">
+            Home
+          </a>
           <a href="#actions">Services</a>
           <a href="#reports">My Reports</a>
-          <button className="nav-browse" onClick={onBrowseItems}>
+          <button type="button" className="nav-browse" onClick={onBrowseItems}>
             Browse Items ↗
           </button>
-          <button className="logout-btn" onClick={onLogout}>
+          <button type="button" className="logout-btn" onClick={handleLogout}>
             Logout
           </button>
         </div>
       </motion.nav>
 
       <main className="dashboard-main" id="overview">
-
         {/* Hero Section */}
         <motion.section
           className="hero-section"
@@ -53,9 +75,7 @@ function Dashboard({
           transition={{ duration: 0.7 }}
         >
           <div className="hero-content">
-            <span className="hero-tag">
-              ✦ CTU Danao Lost and Found Portal
-            </span>
+            <span className="hero-tag">✦ CTU Danao Lost and Found Portal</span>
 
             <h1>
               Lost something?
@@ -64,24 +84,34 @@ function Dashboard({
             </h1>
 
             <p>
-              Your campus lost and found community starts here.
-              Report missing belongings, discover found items,
-              and help fellow students reconnect with their things.
+              Your campus lost and found community starts here. Report missing
+              belongings, discover found items, and help fellow students
+              reconnect with their things.
             </p>
 
             <div className="hero-buttons">
-              <button onClick={onReportLost} className="primary-btn">
+              <button
+                type="button"
+                onClick={onReportLost}
+                className="primary-btn"
+              >
                 Report Lost Item <span>↗</span>
               </button>
 
-              <button onClick={onBrowseItems} className="secondary-btn">
+              <button
+                type="button"
+                onClick={onBrowseItems}
+                className="secondary-btn"
+              >
                 Explore Items
               </button>
             </div>
 
             <div className="hero-note">
               <span className="online-dot"></span>
-              Helping CTU students find what matters.
+              {currentUser
+                ? `Signed in as ${currentUser.fullName} (${currentUser.email})`
+                : "Helping CTU students find what matters."}
             </div>
           </div>
 
@@ -91,7 +121,7 @@ function Dashboard({
             transition={{
               duration: 4,
               repeat: Infinity,
-              ease: 'easeInOut'
+              ease: "easeInOut",
             }}
           >
             <div className="visual-circle circle-one"></div>
@@ -137,7 +167,7 @@ function Dashboard({
           <div className="stat-card">
             <span className="stat-icon blue-icon">⌕</span>
             <div>
-              <h3>0</h3>
+              <h3>{lostCount}</h3>
               <p>Lost Items</p>
             </div>
           </div>
@@ -145,7 +175,7 @@ function Dashboard({
           <div className="stat-card">
             <span className="stat-icon green-icon">✓</span>
             <div>
-              <h3>0</h3>
+              <h3>{foundCount}</h3>
               <p>Found Items</p>
             </div>
           </div>
@@ -153,7 +183,7 @@ function Dashboard({
           <div className="stat-card">
             <span className="stat-icon purple-icon">▤</span>
             <div>
-              <h3>0</h3>
+              <h3>{myItems.length}</h3>
               <p>My Reports</p>
             </div>
           </div>
@@ -170,7 +200,6 @@ function Dashboard({
           </div>
 
           <div className="action-container">
-
             <motion.div
               className="action-card lost-card"
               whileHover={{ y: -8 }}
@@ -180,10 +209,10 @@ function Dashboard({
               <span className="action-number">01 / LOST</span>
               <h3>Lost an item?</h3>
               <p>
-                Tell us what you lost and where you last saw it.
-                Someone might have found it!
+                Tell us what you lost and where you last saw it. Someone might
+                have found it!
               </p>
-              <button onClick={onReportLost}>
+              <button type="button" onClick={onReportLost}>
                 Report Lost Item <span>↗</span>
               </button>
             </motion.div>
@@ -197,10 +226,10 @@ function Dashboard({
               <span className="action-number">02 / FOUND</span>
               <h3>Found something?</h3>
               <p>
-                Help a fellow student by reporting an item
-                you found around the campus.
+                Help a fellow student by reporting an item you found around the
+                campus.
               </p>
-              <button onClick={onReportFound}>
+              <button type="button" onClick={onReportFound}>
                 Report Found Item <span>↗</span>
               </button>
             </motion.div>
@@ -213,15 +242,11 @@ function Dashboard({
               <div className="action-icon">📦</div>
               <span className="action-number">03 / EXPLORE</span>
               <h3>Browse items</h3>
-              <p>
-                Explore lost and found reports submitted
-                by other students.
-              </p>
-              <button onClick={onBrowseItems}>
+              <p>Explore lost and found reports submitted by other students.</p>
+              <button type="button" onClick={onBrowseItems}>
                 Browse All Items <span>↗</span>
               </button>
             </motion.div>
-
           </div>
         </section>
 
@@ -240,6 +265,7 @@ function Dashboard({
               <h2>Recent reports</h2>
             </div>
             <button
+              type="button"
               className="view-all-btn"
               onClick={onBrowseItems}
             >
@@ -247,14 +273,44 @@ function Dashboard({
             </button>
           </div>
 
-          <div className="empty-reports">
-            <div className="empty-icon">📋</div>
-            <h3>No reports yet</h3>
-            <p>
-              Your submitted lost and found reports will
-              appear here.
-            </p>
-          </div>
+          {recentItems.length === 0 ? (
+            <div className="empty-reports">
+              <div className="empty-icon">📋</div>
+              <h3>No reports yet</h3>
+              <p>Your submitted lost and found reports will appear here.</p>
+            </div>
+          ) : (
+            <div className="items-grid">
+              {recentItems.map((item) => (
+                <div key={item.id} className="browse-item-card">
+                  <span
+                    className={
+                      item.kind === "lost"
+                        ? "item-type lost"
+                        : "item-type found"
+                    }
+                  >
+                    {item.kind === "lost" ? "Lost Item" : "Found Item"}
+                  </span>
+                  <h3>{item.title}</h3>
+                  <p className="item-category">{item.category}</p>
+                  <p>{item.details || "No extra details provided."}</p>
+                  <div className="item-details">
+                    <p>
+                      <strong>Location:</strong> {item.location}
+                    </p>
+                    <p>
+                      <strong>Date:</strong> {item.dateReported}
+                    </p>
+                    <p>
+                      <strong>Status:</strong>{" "}
+                      {item.state === "claimed" ? "Claimed" : "Open"}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </motion.section>
 
         {/* Footer */}
@@ -262,10 +318,9 @@ function Dashboard({
           <p>© 2026 CTU FindIT. Made for the CTU Danao community.</p>
           <span>Lost it? Find it. Return it.</span>
         </footer>
-
       </main>
     </div>
-  )
+  );
 }
 
-export default Dashboard
+export default Dashboard;

@@ -1,54 +1,169 @@
-import { useState } from 'react'
-import Login from './pages/Login'
-import Register from './pages/Register'
-import Dashboard from './pages/Dashboard'
-import FoundItem from './pages/FoundItem'
-import BrowseItems from './pages/BrowseItems'
-import './App.css'
+import { useState } from "react";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import Dashboard from "./pages/Dashboard";
+import FoundItem from "./pages/FoundItem";
+import BrowseItems from "./pages/BrowseItems";
+import { addItem, getCurrentUser } from "./data/lostFoundData";
+import "./App.css";
 
 function App() {
-  const [page, setPage] = useState('home')
+  const [page, setPage] = useState("home");
 
-  if (page === 'login') {
+  // Simple lost-item form state when user clicks "Report Lost Item"
+  const [lostTitle, setLostTitle] = useState("");
+  const [lostCategory, setLostCategory] = useState("Personal Belongings");
+  const [lostLocation, setLostLocation] = useState("");
+  const [lostDate, setLostDate] = useState("");
+  const [lostDetails, setLostDetails] = useState("");
+  const [lostMessage, setLostMessage] = useState("");
+  const [lostError, setLostError] = useState("");
+
+  function handleLostSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const currentUser = getCurrentUser();
+
+    const result = addItem({
+      title: lostTitle,
+      category: lostCategory,
+      location: lostLocation,
+      dateReported: lostDate,
+      details: lostDetails,
+      kind: "lost",
+      reportedBy: currentUser?.email || "student@ctu.edu.ph",
+    });
+
+    if (!result.ok) {
+      setLostMessage("");
+      setLostError(result.message);
+      return;
+    }
+
+    setLostError("");
+    setLostMessage(result.message);
+    setLostTitle("");
+    setLostLocation("");
+    setLostDate("");
+    setLostDetails("");
+  }
+
+  if (page === "login") {
     return (
       <Login
-        onBack={() => setPage('home')}
-        onRegister={() => setPage('register')}
-        onLogin={() => setPage('dashboard')}
+        onBack={() => setPage("home")}
+        onRegister={() => setPage("register")}
+        onLogin={() => setPage("dashboard")}
       />
-    )
+    );
   }
 
-  if (page === 'register') {
+  if (page === "register") {
     return (
       <Register
-        onLogin={() => setPage('login')}
-        onBack={() => setPage('home')}
+        onLogin={() => setPage("login")}
+        onBack={() => setPage("home")}
       />
-    )
+    );
   }
 
-  if (page === 'dashboard') {
-  return (
-    <Dashboard
-      onLogout={() => setPage('home')}
-      onReportLost={() => setPage('lost-item')}
-      onReportFound={() => setPage('found-item')}
-      onBrowseItems={() => setPage('browse-items')}
-    />
-  )
-}
-
-  if (page === 'found-item') {
+  if (page === "dashboard") {
     return (
-      <FoundItem onBack={() => setPage('dashboard')} />
-    )
+      <Dashboard
+        onLogout={() => setPage("home")}
+        onReportLost={() => {
+          setLostError("");
+          setLostMessage("");
+          setPage("lost-item");
+        }}
+        onReportFound={() => setPage("found-item")}
+        onBrowseItems={() => setPage("browse-items")}
+      />
+    );
   }
 
-  if (page === 'browse-items') {
+  if (page === "lost-item") {
     return (
-      <BrowseItems onBack={() => setPage('dashboard')} />
-    )
+      <div className="found-page">
+        <div className="found-container">
+          <button
+            type="button"
+            className="found-back"
+            onClick={() => setPage("dashboard")}
+          >
+            ← Back to Dashboard
+          </button>
+
+          <h1>Report Lost Item</h1>
+          <p>
+            Post a missing item so other CTU Danao students can help spot it.
+          </p>
+
+          <form onSubmit={handleLostSubmit}>
+            <label>Item Name</label>
+            <input
+              type="text"
+              placeholder="Example: Blue Water Bottle"
+              value={lostTitle}
+              onChange={(e) => setLostTitle(e.target.value)}
+              required
+            />
+
+            <label>Category</label>
+            <select
+              value={lostCategory}
+              onChange={(e) => setLostCategory(e.target.value)}
+            >
+              <option>Electronics</option>
+              <option>Personal Belongings</option>
+              <option>School Supplies</option>
+              <option>Clothing</option>
+              <option>Others</option>
+            </select>
+
+            <label>Last Seen Location</label>
+            <input
+              type="text"
+              placeholder="Example: COT Building"
+              value={lostLocation}
+              onChange={(e) => setLostLocation(e.target.value)}
+              required
+            />
+
+            <label>Date Lost</label>
+            <input
+              type="date"
+              value={lostDate}
+              onChange={(e) => setLostDate(e.target.value)}
+              required
+            />
+
+            <label>Description</label>
+            <textarea
+              placeholder="Describe the item you lost..."
+              rows={4}
+              value={lostDetails}
+              onChange={(e) => setLostDetails(e.target.value)}
+              required
+            />
+
+            {lostError && <p className="error-message">{lostError}</p>}
+            {lostMessage && <p className="success-message">{lostMessage}</p>}
+
+            <button type="submit" className="found-submit">
+              Submit Lost Item Report
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  if (page === "found-item") {
+    return <FoundItem onBack={() => setPage("dashboard")} />;
+  }
+
+  if (page === "browse-items") {
+    return <BrowseItems onBack={() => setPage("dashboard")} />;
   }
 
   return (
@@ -63,7 +178,13 @@ function App() {
           <a href="#contact">Contact</a>
         </div>
 
-        <button className="login-btn"onClick={() => setPage('login')}>Login</button>
+        <button
+          type="button"
+          className="login-btn"
+          onClick={() => setPage("login")}
+        >
+          Login
+        </button>
       </nav>
 
       <section className="hero" id="home">
@@ -77,8 +198,8 @@ function App() {
           </h1>
 
           <p>
-            CTU FindIT helps students report lost items and
-            find belongings reported by other students.
+            CTU FindIT helps students report lost items and find belongings
+            reported by other students.
           </p>
 
           <div className="hero-buttons">
@@ -101,23 +222,17 @@ function App() {
         <div className="feature-container">
           <div className="feature-card">
             <h3>Report Lost Items</h3>
-            <p>
-              Report belongings you have lost around the campus.
-            </p>
+            <p>Report belongings you have lost around the campus.</p>
           </div>
 
           <div className="feature-card">
             <h3>Report Found Items</h3>
-            <p>
-              Help other students by reporting items you have found.
-            </p>
+            <p>Help other students by reporting items you have found.</p>
           </div>
 
           <div className="feature-card">
             <h3>Browse Items</h3>
-            <p>
-              Search and view items reported by other students.
-            </p>
+            <p>Search and view items reported by other students.</p>
           </div>
         </div>
       </section>
@@ -125,9 +240,8 @@ function App() {
       <section className="about" id="about">
         <h2>About CTU FindIT</h2>
         <p>
-          CTU FindIT is a lost and found management system
-          designed for students of Cebu Technological
-          University - Danao Campus.
+          CTU FindIT is a lost and found management system designed for students
+          of Cebu Technological University - Danao Campus.
         </p>
       </section>
 
@@ -135,7 +249,7 @@ function App() {
         <p>© 2026 CTU FindIT | CTU Danao Campus</p>
       </footer>
     </div>
-  )
+  );
 }
 
-export default App
+export default App;
