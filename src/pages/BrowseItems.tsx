@@ -134,6 +134,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
           <p>No items found.</p>
         )}
 
+        
         <div className="items-grid">
           {!loading && !error && filteredItems.map((item) => (
             <div className="browse-item-card" key={item.id}>
@@ -147,20 +148,19 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
                 {item.type}
               </span>
 
-              {item.imageUrl && (
-                <img
-                  src={item.imageUrl}
-                  alt={item.name}
-                  style={{
-                    width: '100%',
-                    height: '180px',
-                    objectFit: 'contain',
-                    backgroundColor: '#f5f5f5',
-                    borderRadius: '10px',
-                    marginTop: '10px',
-                  }}
-                />
-              )}
+              <div className="item-image-container">
+                {item.imageUrl ? (
+                  <img
+                    src={item.imageUrl}
+                    alt={item.name}
+                    className="item-image"
+                  />
+                ) : (
+                  <div className="no-image">
+                    No Image Available
+                  </div>
+                )}
+              </div>
 
               <h3>{item.name}</h3>
               <p className="item-category">{item.category}</p>
@@ -185,6 +185,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
             </div>
           ))}
         </div>
+
 
         {selectedItem && (
           <div className="browse-item-card" style={{ marginTop: '24px' }}>
