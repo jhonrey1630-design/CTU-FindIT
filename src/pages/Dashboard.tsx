@@ -1,10 +1,7 @@
+
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import {
-  getCurrentUser,
-  getItems,
-  logoutStudent,
-  type CampusItem,
-} from "../data/lostFoundData";
+import { supabase } from "../lib/supabase";
 import "./Dashboard.css";
 
 type DashboardProps = {
@@ -14,26 +11,93 @@ type DashboardProps = {
   onBrowseItems: () => void;
 };
 
+type DashboardItem = {
+  id: string;
+  user_id: string;
+  item_name: string;
+  category: string | null;
+  description: string | null;
+  location: string;
+  date_lost_found: string | null;
+  status: "lost" | "found" | "claimed";
+  created_at: string;
+};
+
 function Dashboard({
   onLogout,
   onReportLost,
   onReportFound,
   onBrowseItems,
 }: DashboardProps) {
-  const currentUser = getCurrentUser();
-  const allItems: CampusItem[] = getItems();
+  const [currentUser, setCurrentUser] = useState<{
+    fullName: string;
+    email: string;
+  } | null>(null);
 
-  const lostCount = allItems.filter((item) => item.kind === "lost").length;
-  const foundCount = allItems.filter((item) => item.kind === "found").length;
+  const [allItems, setAllItems] = useState<DashboardItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadDashboard() {
+      setLoading(true);
+
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (userError || !user) {
+        setLoading(false);
+        return;
+      }
+
+      setCurrentUser({
+        fullName: user.user_metadata?.full_name || "Student",
+        email: user.email || "",
+      });
+
+      const { data, error } = await supabase
+        .from("items")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Error loading dashboard reports:", error.message);
+      } else {
+        setAllItems((data || []) as DashboardItem[]);
+      }
+
+      setLoading(false);
+    }
+
+    loadDashboard();
+  }, []);
+
+  const lostCount = allItems.filter(
+    (item) => item.status === "lost"
+  ).length;
+
+  const foundCount = allItems.filter(
+    (item) => item.status === "found"
+  ).length;
 
   const myItems = currentUser
-    ? allItems.filter((item) => item.reportedBy === currentUser.email)
-    : allItems;
+    ? allItems.filter((item) => item.user_id === currentUser.email)
+    : [];
 
-  const recentItems = myItems.slice(0, 3);
+  // Recent reports belonging to the logged-in student
+  const recentItems = allItems
+    .filter((item) => item.user_id && item.user_id === currentUser?.email)
+    .slice(0, 3);
 
-  function handleLogout() {
-    logoutStudent();
+  async function handleLogout() {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      console.error("Logout error:", error.message);
+      return;
+    }
+
     onLogout();
   }
 
@@ -167,7 +231,7 @@ function Dashboard({
           <div className="stat-card">
             <span className="stat-icon blue-icon">⌕</span>
             <div>
-              <h3>{lostCount}</h3>
+              <h3>{loading ? "..." : lostCount}</h3>
               <p>Lost Items</p>
             </div>
           </div>
@@ -175,7 +239,7 @@ function Dashboard({
           <div className="stat-card">
             <span className="stat-icon green-icon">✓</span>
             <div>
-              <h3>{foundCount}</h3>
+              <h3>{loading ? "..." : foundCount}</h3>
               <p>Found Items</p>
             </div>
           </div>
@@ -183,7 +247,7 @@ function Dashboard({
           <div className="stat-card">
             <span className="stat-icon purple-icon">▤</span>
             <div>
-              <h3>{myItems.length}</h3>
+              <h3>{loading ? "..." : myItems.length}</h3>
               <p>My Reports</p>
             </div>
           </div>
@@ -273,7 +337,11 @@ function Dashboard({
             </button>
           </div>
 
-          {recentItems.length === 0 ? (
+          {loading ? (
+            <div className="empty-reports">
+              <h3>Loading reports...</h3>
+            </div>
+          ) : recentItems.length === 0 ? (
             <div className="empty-reports">
               <div className="empty-icon">📋</div>
               <h3>No reports yet</h3>
@@ -285,26 +353,33 @@ function Dashboard({
                 <div key={item.id} className="browse-item-card">
                   <span
                     className={
-                      item.kind === "lost"
+                      item.status === "lost"
                         ? "item-type lost"
                         : "item-type found"
                     }
                   >
-                    {item.kind === "lost" ? "Lost Item" : "Found Item"}
+                    {item.status === "lost"
+                      ? "Lost Item"
+                      : item.status === "found"
+                        ? "Found Item"
+                        : "Claimed Item"}
                   </span>
-                  <h3>{item.title}</h3>
-                  <p className="item-category">{item.category}</p>
-                  <p>{item.details || "No extra details provided."}</p>
+
+                  <h3>{item.item_name}</h3>
+                  <p className="item-category">{item.category || "Others"}</p>
+                  <p>{item.description || "No extra details provided."}</p>
+
                   <div className="item-details">
                     <p>
                       <strong>Location:</strong> {item.location}
                     </p>
                     <p>
-                      <strong>Date:</strong> {item.dateReported}
+                      <strong>Date:</strong>{" "}
+                      {item.date_lost_found || "No date provided"}
                     </p>
                     <p>
                       <strong>Status:</strong>{" "}
-                      {item.state === "claimed" ? "Claimed" : "Open"}
+                      {item.status === "claimed" ? "Claimed" : "Open"}
                     </p>
                   </div>
                 </div>

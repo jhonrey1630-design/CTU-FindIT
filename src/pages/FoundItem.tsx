@@ -1,5 +1,6 @@
+
 import { useState } from 'react'
-import { addItem, getCurrentUser } from '../data/lostFoundData'
+import { supabase } from '../lib/supabase'
 import './FoundItem.css'
 
 type FoundItemProps = {
@@ -7,53 +8,105 @@ type FoundItemProps = {
 }
 
 function FoundItem({ onBack }: FoundItemProps) {
-  const currentUser = getCurrentUser()
-
   const [itemName, setItemName] = useState('')
   const [category, setCategory] = useState('')
   const [description, setDescription] = useState('')
   const [dateFound, setDateFound] = useState('')
   const [locationFound, setLocationFound] = useState('')
-  const [contactInfo, setContactInfo] = useState(currentUser?.email || '')
-  const [photoName, setPhotoName] = useState('')
+  const [contactInfo, setContactInfo] = useState('')
+  const [photo, setPhoto] = useState<File | null>(null)
+
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
-    const combinedDetails = [
-      description.trim(),
-      contactInfo.trim() ? `Contact: ${contactInfo.trim()}` : '',
-      photoName ? `Photo: ${photoName}` : '',
-    ]
-      .filter(Boolean)
-      .join(' | ')
-
-    const result = addItem({
-      title: itemName,
-      category: category || 'Others',
-      location: locationFound,
-      dateReported: dateFound,
-      details: combinedDetails,
-      kind: 'found',
-      reportedBy: contactInfo.trim() || currentUser?.email || 'student@ctu.edu.ph',
-    })
-
-    if (!result.ok) {
-      setSuccess('')
-      setError(result.message)
-      return
-    }
-
     setError('')
-    setSuccess(result.message)
-    setItemName('')
-    setCategory('')
-    setDescription('')
-    setDateFound('')
-    setLocationFound('')
-    setPhotoName('')
+    setSuccess('')
+    setSubmitting(true)
+
+    try {
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser()
+
+      if (userError || !user) {
+        setError('Please log in before reporting an item.')
+        return
+      }
+
+      let imageUrl: string | null = null
+
+      // Upload photo to Supabase Storage
+      if (photo) {
+        const safeFileName = photo.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+        const filePath = `${user.id}/${crypto.randomUUID()}-${safeFileName}`
+
+        const { error: uploadError } = await supabase.storage
+          .from('item-images')
+          .upload(filePath, photo)
+
+        if (uploadError) {
+          setError(uploadError.message)
+          return
+        }
+
+        const { data: imageData } = supabase.storage
+          .from('item-images')
+          .getPublicUrl(filePath)
+
+        imageUrl = imageData.publicUrl
+      }
+
+      const combinedDetails = [
+        description.trim(),
+        contactInfo.trim() ? `Contact: ${contactInfo.trim()}` : '',
+      ]
+        .filter(Boolean)
+        .join(' | ')
+
+      // Save item information to Supabase
+      const { error: insertError } = await supabase
+        .from('items')
+        .insert({
+          user_id: user.id,
+          item_name: itemName.trim(),
+          category: category || 'Others',
+          description: combinedDetails,
+          location: locationFound.trim(),
+          date_lost_found: dateFound,
+          status: 'found',
+          image_url: imageUrl,
+        })
+
+      if (insertError) {
+        setError(insertError.message)
+        return
+      }
+
+      setSuccess('Found item reported successfully!')
+
+      setItemName('')
+      setCategory('')
+      setDescription('')
+      setDateFound('')
+      setLocationFound('')
+      setContactInfo('')
+      setPhoto(null)
+
+      e.currentTarget.reset()
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Something went wrong. Please try again.'
+      )
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -130,16 +183,19 @@ function FoundItem({ onBack }: FoundItemProps) {
             type="file"
             accept="image/*"
             onChange={(e) => {
-              const file = e.target.files?.[0]
-              setPhotoName(file ? file.name : '')
+              setPhoto(e.target.files?.[0] || null)
             }}
           />
 
           {error && <p className="error-message">{error}</p>}
           {success && <p className="success-message">{success}</p>}
 
-          <button type="submit" className="found-submit">
-            Submit Found Item Report
+          <button
+            type="submit"
+            className="found-submit"
+            disabled={submitting}
+          >
+            {submitting ? 'Submitting...' : 'Submit Found Item Report'}
           </button>
         </form>
       </div>

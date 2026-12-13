@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { registerStudent } from '../data/lostFoundData'
+import { supabase } from '../lib/supabase'
 import './Register.css'
 
 type RegisterProps = {
@@ -78,13 +78,17 @@ function Register({ onLogin, onBack }: RegisterProps) {
 
   const strength = getStrengthInfo(password)
 
-  function handleRegister(e: React.FormEvent<HTMLFormElement>) {
+
+  async function handleRegister(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
-    const formData = new FormData(e.currentTarget)
-    const fullName = String(formData.get('fullName') || '')
-    const studentId = String(formData.get('studentId') || '')
-    const email = String(formData.get('email') || '')
+    const form = e.currentTarget
+    const formData = new FormData(form)
+
+    const fullName = String(formData.get('fullName') || '').trim()
+    const studentId = String(formData.get('studentId') || '').trim()
+    const email = String(formData.get('email') || '').trim()
+    const password = String(formData.get('password') || '')
 
     if (!password.trim()) {
       setSuccess('')
@@ -98,18 +102,36 @@ function Register({ onLogin, onBack }: RegisterProps) {
       return
     }
 
-    const result = registerStudent(fullName, studentId, email, password)
-    if (!result.ok) {
-      setSuccess('')
-      setError(result.message)
+    setError('')
+    setSuccess('')
+
+    const { data, error: registerError } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+          student_id: studentId,
+        },
+      },
+    })
+
+    if (registerError) {
+      setError(registerError.message)
       return
     }
 
-    setError('')
-    setSuccess('Account created! You can now log in.')
-    setPassword('')
-    setConfirmPassword('')
-    e.currentTarget.reset()
+    if (data.user) {
+      setSuccess(
+        data.session
+          ? 'Account created! You can now log in.'
+          : 'Account created! Please check your email to confirm your account.'
+      )
+
+      setPassword('')
+      setConfirmPassword('')
+      form.reset()
+    }
   }
 
   return (

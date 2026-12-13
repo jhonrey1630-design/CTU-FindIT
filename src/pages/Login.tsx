@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { loginStudent } from '../data/lostFoundData'
+import { supabase } from '../lib/supabase'
 import './Login.css'
 
 type LoginProps = {
@@ -51,22 +51,29 @@ function Login({ onBack, onRegister, onLogin }: LoginProps) {
   const [error, setError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
 
-  function handleLogin(e: React.FormEvent<HTMLFormElement>) {
+
+  async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
     const formData = new FormData(e.currentTarget)
-    const email = String(formData.get('email') || '')
+    const email = String(formData.get('email') || '').trim()
     const password = String(formData.get('password') || '')
 
-    const result = loginStudent(email, password)
-    if (!result.ok) {
-      setError(result.message)
+    setError('')
+
+    const { error: loginError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    })
+
+    if (loginError) {
+      setError(loginError.message)
       return
     }
 
-    setError('')
     onLogin()
   }
+
 
   return (
     <div className="auth-page">

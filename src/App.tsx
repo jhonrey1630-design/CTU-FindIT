@@ -4,7 +4,7 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import FoundItem from "./pages/FoundItem";
 import BrowseItems from "./pages/BrowseItems";
-import { addItem, getCurrentUser } from "./data/lostFoundData";
+import { supabase } from "./lib/supabase";
 import "./App.css";
 
 function App() {
@@ -19,28 +19,37 @@ function App() {
   const [lostMessage, setLostMessage] = useState("");
   const [lostError, setLostError] = useState("");
 
-  function handleLostSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleLostSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const currentUser = getCurrentUser();
 
-    const result = addItem({
-      title: lostTitle,
-      category: lostCategory,
-      location: lostLocation,
-      dateReported: lostDate,
-      details: lostDetails,
-      kind: "lost",
-      reportedBy: currentUser?.email || "student@ctu.edu.ph",
-    });
+    setLostError("");
+    setLostMessage("");
 
-    if (!result.ok) {
-      setLostMessage("");
-      setLostError(result.message);
+    const { data: { user }, error: userError } =
+      await supabase.auth.getUser();
+
+    if (userError || !user) {
+      setLostError("Please log in before reporting an item.");
       return;
     }
 
-    setLostError("");
-    setLostMessage(result.message);
+    const { error } = await supabase.from("items").insert({
+      user_id: user.id,
+      item_name: lostTitle.trim(),
+      category: lostCategory,
+      location: lostLocation.trim(),
+      date_lost_found: lostDate,
+      description: lostDetails.trim(),
+      status: "lost",
+    });
+
+    if (error) {
+      setLostError(error.message);
+      return;
+    }
+
+    setLostMessage("Lost item reported successfully!");
+
     setLostTitle("");
     setLostLocation("");
     setLostDate("");

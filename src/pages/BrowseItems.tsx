@@ -1,10 +1,6 @@
-import { useState } from 'react'
-import {
-  claimItem,
-  getCurrentUser,
-  getItems,
-  type CampusItem,
-} from '../data/lostFoundData'
+
+import { useEffect, useState } from 'react'
+import { supabase } from '../lib/supabase'
 import './BrowseItems.css'
 
 type BrowseItemsProps = {
@@ -12,74 +8,72 @@ type BrowseItemsProps = {
 }
 
 type DisplayItem = {
-  id?: string
+  id: string
   name: string
   category: string
-  type: 'Found Item' | 'Lost Item'
+  type: 'Found Item' | 'Lost Item' | 'Claimed Item'
   location: string
   date: string
   description: string
-  isClaimed?: boolean
-  claimedBy?: string
-}
-
-const DEFAULT_ITEMS: DisplayItem[] = [
-  {
-    name: 'Black Wallet',
-    category: 'Personal Belongings',
-    type: 'Found Item',
-    location: 'School Library',
-    date: 'December 8, 2026',
-    description: 'A black wallet found near the library entrance.',
-  },
-  {
-    name: 'Blue Water Bottle',
-    category: 'Personal Belongings',
-    type: 'Lost Item',
-    location: 'COT Building',
-    date: 'December 7, 2026',
-    description: 'A blue water bottle with a sticker on it.',
-  },
-  {
-    name: 'Scientific Calculator',
-    category: 'School Supplies',
-    type: 'Found Item',
-    location: 'Computer Laboratory',
-    date: 'December 6, 2026',
-    description: 'A scientific calculator left on a computer desk.',
-  },
-]
-
-function mapSavedItem(item: CampusItem): DisplayItem {
-  return {
-    id: item.id,
-    name: item.title,
-    category: item.category,
-    type: item.kind === 'lost' ? 'Lost Item' : 'Found Item',
-    location: item.location,
-    date: item.dateReported,
-    description: item.details || 'No extra details provided.',
-    isClaimed: item.state === 'claimed',
-    claimedBy: item.claimedBy,
-  }
+  isClaimed: boolean
+  imageUrl?: string
 }
 
 function BrowseItems({ onBack }: BrowseItemsProps) {
   const [searchText, setSearchText] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All Categories')
   const [selectedItem, setSelectedItem] = useState<DisplayItem | null>(null)
-  const [refreshTick, setRefreshTick] = useState(0)
 
-  const currentUser = getCurrentUser()
-  const savedItems = getItems().map(mapSavedItem)
-  const items: DisplayItem[] = [...savedItems, ...DEFAULT_ITEMS]
+  const [items, setItems] = useState<DisplayItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
-  void refreshTick
+  useEffect(() => {
+    async function fetchItems() {
+      setLoading(true)
+      setError('')
+
+      const { data, error } = await supabase
+        .from('items')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      if (error) {
+        setError(error.message)
+        setLoading(false)
+        return
+      }
+
+      const formattedItems: DisplayItem[] = (data || []).map((item) => ({
+        id: item.id,
+        name: item.item_name,
+        category: item.category || 'Others',
+        type:
+          item.status === 'lost'
+            ? 'Lost Item'
+            : item.status === 'found'
+              ? 'Found Item'
+              : 'Claimed Item',
+        location: item.location,
+        date: item.date_lost_found || 'No date provided',
+        description: item.description || 'No extra details provided.',
+        isClaimed: item.status === 'claimed',
+        imageUrl: item.image_url || '',
+      }))
+
+      setItems(formattedItems)
+      setLoading(false)
+    }
+
+    fetchItems()
+  }, [])
 
   const cleanSearch = searchText.trim().toLowerCase()
+
   const filteredItems = items.filter((item) => {
     const matchesCategory =
-      selectedCategory === 'All Categories' || item.category === selectedCategory
+      selectedCategory === 'All Categories' ||
+      item.category === selectedCategory
 
     const matchesSearch =
       !cleanSearch ||
@@ -91,27 +85,18 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
     return matchesCategory && matchesSearch
   })
 
-  function handleClaim(item: DisplayItem) {
-    if (!item.id) return
-    const claimer = currentUser?.email || 'student@ctu.edu.ph'
-    claimItem(item.id, claimer)
-    setRefreshTick((t) => t + 1)
-    setSelectedItem({
-      ...item,
-      isClaimed: true,
-      claimedBy: claimer,
-    })
-  }
-
   return (
     <div className="browse-page">
       <header className="browse-header">
         <h2>CTU FindIT</h2>
-        <button type="button" onClick={onBack}>Back to Dashboard</button>
+        <button type="button" onClick={onBack}>
+          Back to Dashboard
+        </button>
       </header>
 
       <main className="browse-content">
         <h1>Browse Items</h1>
+
         <p className="browse-subtitle">
           View lost and found items reported around the campus.
         </p>
@@ -123,6 +108,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
           />
+
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
@@ -136,12 +122,45 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
           </select>
         </div>
 
+        {loading && <p>Loading items...</p>}
+
+        {error && (
+          <p className="error-message">
+            Failed to load items: {error}
+          </p>
+        )}
+
+        {!loading && !error && filteredItems.length === 0 && (
+          <p>No items found.</p>
+        )}
+
         <div className="items-grid">
-          {filteredItems.map((item, index) => (
-            <div className="browse-item-card" key={item.id || index}>
-              <span className={item.type === 'Lost Item' ? 'item-type lost' : 'item-type found'}>
+          {!loading && !error && filteredItems.map((item) => (
+            <div className="browse-item-card" key={item.id}>
+              <span
+                className={
+                  item.type === 'Lost Item'
+                    ? 'item-type lost'
+                    : 'item-type found'
+                }
+              >
                 {item.type}
               </span>
+
+              {item.imageUrl && (
+                <img
+                  src={item.imageUrl}
+                  alt={item.name}
+                  style={{
+                    width: '100%',
+                    height: '180px',
+                    objectFit: 'contain',
+                    backgroundColor: '#f5f5f5',
+                    borderRadius: '10px',
+                    marginTop: '10px',
+                  }}
+                />
+              )}
 
               <h3>{item.name}</h3>
               <p className="item-category">{item.category}</p>
@@ -150,8 +169,9 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
               <div className="item-details">
                 <p><strong>Location:</strong> {item.location}</p>
                 <p><strong>Date:</strong> {item.date}</p>
+
                 {item.isClaimed && (
-                  <p><strong>Status:</strong> Claimed{item.claimedBy ? ` by ${item.claimedBy}` : ''}</p>
+                  <p><strong>Status:</strong> Claimed</p>
                 )}
               </div>
 
@@ -169,33 +189,39 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
         {selectedItem && (
           <div className="browse-item-card" style={{ marginTop: '24px' }}>
             <h3>{selectedItem.name}</h3>
-            <p className="item-category">{selectedItem.category} • {selectedItem.type}</p>
+
+            {selectedItem.imageUrl && (
+              <img
+                src={selectedItem.imageUrl}
+                alt={selectedItem.name}
+                style={{
+                  width: '100%',
+                  maxWidth: '400px',
+                  height: '220px',
+                  objectFit: 'cover',
+                  borderRadius: '10px',
+                }}
+              />
+            )}
+
+            <p className="item-category">
+              {selectedItem.category} • {selectedItem.type}
+            </p>
+
             <p>{selectedItem.description}</p>
+
             <div className="item-details">
               <p><strong>Location:</strong> {selectedItem.location}</p>
               <p><strong>Date:</strong> {selectedItem.date}</p>
               <p>
                 <strong>Status:</strong>{' '}
-                {selectedItem.isClaimed
-                  ? `Claimed${selectedItem.claimedBy ? ` by ${selectedItem.claimedBy}` : ''}`
-                  : 'Open'}
+                {selectedItem.isClaimed ? 'Claimed' : 'Open'}
               </p>
             </div>
-
-            {selectedItem.id && !selectedItem.isClaimed && (
-              <button
-                type="button"
-                className="view-item-button"
-                onClick={() => handleClaim(selectedItem)}
-              >
-                Mark as Claimed
-              </button>
-            )}
 
             <button
               type="button"
               className="view-item-button"
-              style={{ marginLeft: '10px' }}
               onClick={() => setSelectedItem(null)}
             >
               Close Details
