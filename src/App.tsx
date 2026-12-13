@@ -10,6 +10,37 @@ import "./App.css";
 
 function App() {
   const [page, setPage] = useState("home");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Check existing Supabase session
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.error("Session error:", error);
+      }
+
+      if (data.session) {
+        setPage("dashboard");
+      }
+
+      setLoading(false);
+    });
+
+    // Listen for authentication changes
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" && session) {
+        setPage("dashboard");
+      }
+
+      if (event === "SIGNED_OUT") {
+        setPage("home");
+      }
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   // Dark mode state
   const [darkMode, setDarkMode] = useState(
@@ -159,6 +190,10 @@ function App() {
     }
   }
 
+  if (loading) {
+  return <p>Loading your session...</p>;
+  }
+
   // Login page
   if (page === "login") {
     return (
@@ -192,7 +227,10 @@ function App() {
       <>
         {themeToggle}
         <Dashboard
-          onLogout={() => setPage("home")}
+          onLogout={async () => {
+            await supabase.auth.signOut();
+            setPage("home");
+          }}
           onReportLost={() => {
             setLostError("");
             setLostMessage("");
