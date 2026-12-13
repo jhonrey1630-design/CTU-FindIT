@@ -135,3 +135,66 @@
     flex-direction: column;
   }
 }
+
+
+/* DARK MODE */
+body.dark-mode .browse-page {
+  background: #111827;
+}
+
+body.dark-mode .browse-header {
+  background: #1f2937;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+body.dark-mode .browse-header h2,
+body.dark-mode .browse-content h1 {
+  color: #f9fafb;
+}
+
+body.dark-mode .browse-subtitle,
+body.dark-mode .item-category {
+  color: #9ca3af;
+}
+
+body.dark-mode .browse-search input,
+body.dark-mode .browse-search select {
+  background: #374151;
+  color: #f9fafb;
+  border: 1px solid #4b5563;
+}
+
+body.dark-mode .browse-search input::placeholder {
+  color: #9ca3af;
+}
+
+body.dark-mode .browse-item-card {
+  background: #1f2937;
+  color: #e5e7eb;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+}
+
+body.dark-mode .browse-item-card h3 {
+  color: #f9fafb;
+}
+
+body.dark-mode .item-details {
+  border-top-color: #4b5563;
+  color: #d1d5db;
+}
+
+body.dark-mode .item-type.lost {
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
+body.dark-mode .item-type.found {
+  background: #14532d;
+  color: #bbf7d0;
+}
+
+body.dark-mode .view-item-button,
+body.dark-mode .browse-header button {
+  background: #2563eb;
+  color: white;
+}

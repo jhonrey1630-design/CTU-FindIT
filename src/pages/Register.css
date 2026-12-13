@@ -93,3 +93,68 @@
   font-size: 14px;
   margin: 10px 0;
 }
+
+
+/* REGISTRATION DARK MODE */
+
+body.dark-mode .register-page {
+  background: #111827;
+  color: #e5e7eb;
+}
+
+body.dark-mode .register-card {
+  background: #1f2937;
+  color: #f9fafb;
+  border: 1px solid #374151;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+body.dark-mode .register-card h1,
+body.dark-mode .register-card h2,
+body.dark-mode .register-card h3 {
+  color: #f9fafb;
+}
+
+body.dark-mode .register-card p,
+body.dark-mode .register-switch {
+  color: #cbd5e1;
+}
+
+body.dark-mode .register-card label {
+  color: #e5e7eb;
+}
+
+body.dark-mode .register-card input {
+  background: #111827;
+  color: #f9fafb;
+  border-color: #475569;
+}
+
+body.dark-mode .register-card input::placeholder {
+  color: #9ca3af;
+}
+
+body.dark-mode .register-button {
+  background: #2563eb;
+  color: white;
+}
+
+body.dark-mode .register-button:hover {
+  background: #1d4ed8;
+}
+
+body.dark-mode .toggle-password-btn {
+  color: #93c5fd;
+}
+
+body.dark-mode .register-back {
+  color: #93c5fd;
+}
+
+body.dark-mode .error-message {
+  color: #fca5a5;
+}
+
+body.dark-mode .success-message {
+  color: #86efac;
+}

@@ -723,3 +723,201 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =================================
+   DASHBOARD DARK MODE
+================================= */
+
+body.dark-mode .dashboard {
+  background: #111827;
+  color: #e5e7eb;
+}
+
+/* Navigation */
+body.dark-mode .top-nav {
+  background: #1f2937;
+  border-bottom-color: #374151;
+}
+
+body.dark-mode .brand {
+  color: #f9fafb;
+}
+
+body.dark-mode .nav-links a {
+  color: #cbd5e1;
+}
+
+body.dark-mode .nav-links a:hover,
+body.dark-mode .nav-links a.nav-active {
+  color: #93c5fd;
+}
+
+body.dark-mode .logout-btn {
+  background: #374151;
+  color: #e5e7eb;
+}
+
+body.dark-mode .logout-btn:hover {
+  background: #475569;
+  color: #bfdbfe;
+}
+
+/* Statistics */
+body.dark-mode .stat-card {
+  background: #1f2937;
+  border-color: #374151;
+}
+
+body.dark-mode .stat-card h3 {
+  color: #f9fafb;
+}
+
+body.dark-mode .stat-card p {
+  color: #9ca3af;
+}
+
+body.dark-mode .blue-icon {
+  background: #1e3a8a;
+  color: #93c5fd;
+}
+
+body.dark-mode .green-icon {
+  background: #064e3b;
+  color: #6ee7b7;
+}
+
+body.dark-mode .purple-icon {
+  background: #4c1d95;
+  color: #c4b5fd;
+}
+
+/* Section Headings */
+body.dark-mode .section-heading h2 {
+  color: #f9fafb;
+}
+
+body.dark-mode .section-heading > p {
+  color: #9ca3af;
+}
+
+body.dark-mode .section-label {
+  color: #93c5fd;
+}
+
+/* Action Cards */
+body.dark-mode .lost-card {
+  background: #1e3a5f;
+}
+
+body.dark-mode .found-card {
+  background: #164e40;
+}
+
+body.dark-mode .browse-card {
+  background: #3b2763;
+}
+
+body.dark-mode .action-icon {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+body.dark-mode .action-number {
+  color: #cbd5e1;
+}
+
+body.dark-mode .action-card h3 {
+  color: #f9fafb;
+}
+
+body.dark-mode .action-card p {
+  color: #cbd5e1;
+}
+
+body.dark-mode .action-card button {
+  background: #273449;
+  color: #bfdbfe;
+}
+
+body.dark-mode .action-card button:hover {
+  background: #5274ed;
+  color: white;
+}
+
+/* Recent Reports */
+body.dark-mode .view-all-btn {
+  background: #1e3a8a;
+  color: #bfdbfe;
+}
+
+body.dark-mode .view-all-btn:hover {
+  background: #5274ed;
+  color: white;
+}
+
+body.dark-mode .empty-reports {
+  background: #1f2937;
+  border-color: #475569;
+}
+
+body.dark-mode .empty-reports h3 {
+  color: #f9fafb;
+}
+
+body.dark-mode .empty-reports p {
+  color: #9ca3af;
+}
+
+/* Report Cards */
+body.dark-mode .browse-item-card {
+  background: #1f2937;
+  border: 1px solid #374151;
+  color: #e5e7eb;
+}
+
+body.dark-mode .browse-item-card h3 {
+  color: #f9fafb;
+}
+
+body.dark-mode .browse-item-card p {
+  color: #cbd5e1;
+}
+
+body.dark-mode .browse-item-card .item-details {
+  border-top-color: #374151;
+}
+
+body.dark-mode .browse-item-card .item-details strong {
+  color: #f9fafb;
+}
+
+/* Hero Illustration Cards */
+body.dark-mode .search-illustration,
+body.dark-mode .floating-card {
+  background: #1f2937;
+  color: #f9fafb;
+}
+
+body.dark-mode .search-illustration h3 {
+  color: #f9fafb;
+}
+
+body.dark-mode .search-illustration p,
+body.dark-mode .floating-card small {
+  color: #9ca3af;
+}
+
+body.dark-mode .search-icon {
+  background: #1e3a8a;
+  color: #93c5fd;
+}
+
+/* Footer */
+body.dark-mode .dashboard-footer {
+  border-top-color: #374151;
+  color: #9ca3af;
+}
+
+body.dark-mode .dashboard-footer span {
+  color: #93c5fd;
+}
+

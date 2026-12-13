@@ -126,3 +126,67 @@
   font-size: 14px;
   margin: 10px 0;
 }
+
+/* LOGIN DARK MODE */
+
+body.dark-mode .auth-page {
+  background: #111827;
+  color: #e5e7eb;
+}
+
+body.dark-mode .auth-card {
+  background: #1f2937;
+  color: #f9fafb;
+  border: 1px solid #374151;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+body.dark-mode .auth-card h1,
+body.dark-mode .auth-card h2,
+body.dark-mode .auth-card h3 {
+  color: #f9fafb;
+}
+
+body.dark-mode .auth-card p,
+body.dark-mode .auth-switch {
+  color: #cbd5e1;
+}
+
+body.dark-mode .auth-card label {
+  color: #e5e7eb;
+}
+
+body.dark-mode .auth-card input {
+  background: #111827;
+  color: #f9fafb;
+  border-color: #475569;
+}
+
+body.dark-mode .auth-card input::placeholder {
+  color: #9ca3af;
+}
+
+body.dark-mode .auth-button {
+  background: #2563eb;
+  color: white;
+}
+
+body.dark-mode .auth-button:hover {
+  background: #1d4ed8;
+}
+
+body.dark-mode .toggle-password-btn {
+  color: #93c5fd;
+}
+
+body.dark-mode .back-button {
+  color: #93c5fd;
+}
+
+body.dark-mode .error-message {
+  color: #fca5a5;
+}
+
+body.dark-mode .success-message {
+  color: #86efac;
+}
