@@ -255,10 +255,7 @@ body.dark-mode footer {
 }
 
 .theme-toggle {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  z-index: 9999;
+  position: static;
   width: 42px;
   height: 42px;
   padding: 0;
@@ -268,10 +265,12 @@ body.dark-mode footer {
   color: white;
   font-size: 20px;
   cursor: pointer;
+
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+
+  box-shadow: none;
   transition: 0.2s;
 }
 

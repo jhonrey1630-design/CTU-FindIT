@@ -9,6 +9,9 @@ type DashboardProps = {
   onReportLost: () => void;
   onReportFound: () => void;
   onBrowseItems: () => void;
+
+  darkMode: boolean;
+  onToggleDarkMode: () => void;
 };
 
 type DashboardItem = {
@@ -28,6 +31,8 @@ function Dashboard({
   onReportLost,
   onReportFound,
   onBrowseItems,
+  darkMode,
+  onToggleDarkMode,
 }: DashboardProps) {
   const [currentUser, setCurrentUser] = useState<{
     id: string;
@@ -122,11 +127,24 @@ console.log("Dashboard error:", itemsError);
 
         <div className="nav-links">
           <a href="#overview" className="nav-active">Home</a>
+
           <a href="#actions">Services</a>
           <a href="#reports">My Reports</a>
+
           <button type="button" className="nav-browse" onClick={onBrowseItems}>
             Browse Items ↗
           </button>
+
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={onToggleDarkMode}
+            title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          >
+            {darkMode ? "☀️" : "🌙"}
+          </button>
+          
+
           <button type="button" className="logout-btn" onClick={handleLogout}>
             Logout
           </button>

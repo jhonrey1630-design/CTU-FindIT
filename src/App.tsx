@@ -198,7 +198,6 @@ function App() {
   if (page === "login") {
     return (
       <>
-        {themeToggle}
         <Login
           onBack={() => setPage("home")}
           onRegister={() => setPage("register")}
@@ -212,7 +211,6 @@ function App() {
   if (page === "register") {
     return (
       <>
-        {themeToggle}
         <Register
           onLogin={() => setPage("login")}
           onBack={() => setPage("home")}
@@ -225,7 +223,6 @@ function App() {
   if (page === "dashboard") {
     return (
       <>
-        {themeToggle}
         <Dashboard
           onLogout={async () => {
             await supabase.auth.signOut();
@@ -238,6 +235,8 @@ function App() {
           }}
           onReportFound={() => setPage("found-item")}
           onBrowseItems={() => setPage("browse-items")}
+          darkMode={darkMode}
+          onToggleDarkMode={() => setDarkMode(!darkMode)}
         />
       </>
     );
@@ -247,8 +246,6 @@ function App() {
   if (page === "lost-item") {
     return (
       <>
-        {themeToggle}
-
         <div className="found-page">
           <div className="found-container">
             <button
@@ -376,7 +373,6 @@ function App() {
   if (page === "found-item") {
     return (
       <>
-        {themeToggle}
         <FoundItem onBack={() => setPage("dashboard")} />
       </>
     );
@@ -386,7 +382,6 @@ function App() {
   if (page === "browse-items") {
     return (
       <>
-        {themeToggle}
         <BrowseItems onBack={() => setPage("dashboard")} />
       </>
     );
@@ -395,7 +390,6 @@ function App() {
   // Homepage
   return (
     <>
-      {themeToggle}
 
       <div className="app">
         <nav className="navbar">
@@ -407,14 +401,20 @@ function App() {
             <a href="#about">About</a>
             <a href="#contact">Contact</a>
           </div>
-
-          <button
-            type="button"
-            className="login-btn"
-            onClick={() => setPage("login")}
-          >
-            Login
-          </button>
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px"
+          }}>
+            <button
+              type="button"
+              className="login-btn"
+              onClick={() => setPage("login")}
+            >
+              Login
+            </button>
+            {themeToggle}
+          </div>
         </nav>
 
         <section className="hero" id="home">
