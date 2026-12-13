@@ -30,16 +30,19 @@ function Dashboard({
   onBrowseItems,
 }: DashboardProps) {
   const [currentUser, setCurrentUser] = useState<{
+    id: string;
     fullName: string;
     email: string;
   } | null>(null);
 
   const [allItems, setAllItems] = useState<DashboardItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     async function loadDashboard() {
       setLoading(true);
+      setError("");
 
       const {
         data: { user },
@@ -47,22 +50,28 @@ function Dashboard({
       } = await supabase.auth.getUser();
 
       if (userError || !user) {
+        setError("Please log in again to view your reports.");
         setLoading(false);
         return;
       }
 
       setCurrentUser({
+        id: user.id,
         fullName: user.user_metadata?.full_name || "Student",
         email: user.email || "",
       });
 
-      const { data, error } = await supabase
+      const { data, error: itemsError } = await supabase
         .from("items")
         .select("*")
         .order("created_at", { ascending: false });
 
-      if (error) {
-        console.error("Error loading dashboard reports:", error.message);
+        console.log("Dashboard reports:", data);
+console.log("Dashboard error:", itemsError);
+
+      if (itemsError) {
+        console.error("Error loading reports:", itemsError.message);
+        setError("Unable to load reports. Please try again.");
       } else {
         setAllItems((data || []) as DashboardItem[]);
       }
@@ -81,14 +90,10 @@ function Dashboard({
     (item) => item.status === "found"
   ).length;
 
-  const myItems = currentUser
-    ? allItems.filter((item) => item.user_id === currentUser.email)
-    : [];
+  // Match the report's user_id with the logged-in user's UUID.
+  const myItems = allItems;
 
-  // Recent reports belonging to the logged-in student
-  const recentItems = allItems
-    .filter((item) => item.user_id && item.user_id === currentUser?.email)
-    .slice(0, 3);
+  const recentItems = myItems.slice(0, 3);
 
   async function handleLogout() {
     const { error } = await supabase.auth.signOut();
@@ -116,9 +121,7 @@ function Dashboard({
         </a>
 
         <div className="nav-links">
-          <a href="#overview" className="nav-active">
-            Home
-          </a>
+          <a href="#overview" className="nav-active">Home</a>
           <a href="#actions">Services</a>
           <a href="#reports">My Reports</a>
           <button type="button" className="nav-browse" onClick={onBrowseItems}>
@@ -154,19 +157,10 @@ function Dashboard({
             </p>
 
             <div className="hero-buttons">
-              <button
-                type="button"
-                onClick={onReportLost}
-                className="primary-btn"
-              >
+              <button type="button" onClick={onReportLost} className="primary-btn">
                 Report Lost Item <span>↗</span>
               </button>
-
-              <button
-                type="button"
-                onClick={onBrowseItems}
-                className="secondary-btn"
-              >
+              <button type="button" onClick={onBrowseItems} className="secondary-btn">
                 Explore Items
               </button>
             </div>
@@ -182,11 +176,7 @@ function Dashboard({
           <motion.div
             className="hero-visual"
             animate={{ y: [0, -12, 0] }}
-            transition={{
-              duration: 4,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
+            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
           >
             <div className="visual-circle circle-one"></div>
             <div className="visual-circle circle-two"></div>
@@ -264,11 +254,7 @@ function Dashboard({
           </div>
 
           <div className="action-container">
-            <motion.div
-              className="action-card lost-card"
-              whileHover={{ y: -8 }}
-              transition={{ duration: 0.25 }}
-            >
+            <motion.div className="action-card lost-card" whileHover={{ y: -8 }} transition={{ duration: 0.25 }}>
               <div className="action-icon">🔎</div>
               <span className="action-number">01 / LOST</span>
               <h3>Lost an item?</h3>
@@ -281,11 +267,7 @@ function Dashboard({
               </button>
             </motion.div>
 
-            <motion.div
-              className="action-card found-card"
-              whileHover={{ y: -8 }}
-              transition={{ duration: 0.25 }}
-            >
+            <motion.div className="action-card found-card" whileHover={{ y: -8 }} transition={{ duration: 0.25 }}>
               <div className="action-icon">🎒</div>
               <span className="action-number">02 / FOUND</span>
               <h3>Found something?</h3>
@@ -298,11 +280,7 @@ function Dashboard({
               </button>
             </motion.div>
 
-            <motion.div
-              className="action-card browse-card"
-              whileHover={{ y: -8 }}
-              transition={{ duration: 0.25 }}
-            >
+            <motion.div className="action-card browse-card" whileHover={{ y: -8 }} transition={{ duration: 0.25 }}>
               <div className="action-icon">📦</div>
               <span className="action-number">03 / EXPLORE</span>
               <h3>Browse items</h3>
@@ -328,11 +306,7 @@ function Dashboard({
               <span className="section-label">YOUR ACTIVITY</span>
               <h2>Recent reports</h2>
             </div>
-            <button
-              type="button"
-              className="view-all-btn"
-              onClick={onBrowseItems}
-            >
+            <button type="button" className="view-all-btn" onClick={onBrowseItems}>
               View all items ↗
             </button>
           </div>
@@ -340,6 +314,10 @@ function Dashboard({
           {loading ? (
             <div className="empty-reports">
               <h3>Loading reports...</h3>
+            </div>
+          ) : error ? (
+            <div className="empty-reports">
+              <h3>{error}</h3>
             </div>
           ) : recentItems.length === 0 ? (
             <div className="empty-reports">
@@ -351,13 +329,7 @@ function Dashboard({
             <div className="items-grid">
               {recentItems.map((item) => (
                 <div key={item.id} className="browse-item-card">
-                  <span
-                    className={
-                      item.status === "lost"
-                        ? "item-type lost"
-                        : "item-type found"
-                    }
-                  >
+                  <span className={item.status === "lost" ? "item-type lost" : "item-type found"}>
                     {item.status === "lost"
                       ? "Lost Item"
                       : item.status === "found"
@@ -370,17 +342,9 @@ function Dashboard({
                   <p>{item.description || "No extra details provided."}</p>
 
                   <div className="item-details">
-                    <p>
-                      <strong>Location:</strong> {item.location}
-                    </p>
-                    <p>
-                      <strong>Date:</strong>{" "}
-                      {item.date_lost_found || "No date provided"}
-                    </p>
-                    <p>
-                      <strong>Status:</strong>{" "}
-                      {item.status === "claimed" ? "Claimed" : "Open"}
-                    </p>
+                    <p><strong>Location:</strong> {item.location}</p>
+                    <p><strong>Date:</strong> {item.date_lost_found || "No date provided"}</p>
+                    <p><strong>Status:</strong> {item.status === "claimed" ? "Claimed" : "Open"}</p>
                   </div>
                 </div>
               ))}
