@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -10,50 +11,129 @@ import "./App.css";
 function App() {
   const [page, setPage] = useState("home");
 
-  // Simple lost-item form state when user clicks "Report Lost Item"
+  // Lost item form state
   const [lostTitle, setLostTitle] = useState("");
   const [lostCategory, setLostCategory] = useState("Personal Belongings");
   const [lostLocation, setLostLocation] = useState("");
   const [lostDate, setLostDate] = useState("");
   const [lostDetails, setLostDetails] = useState("");
+  const [lostImage, setLostImage] = useState<File | null>(null);
+  const [lostImagePreview, setLostImagePreview] = useState("");
   const [lostMessage, setLostMessage] = useState("");
   const [lostError, setLostError] = useState("");
+  const [isSubmittingLost, setIsSubmittingLost] = useState(false);
 
-  async function handleLostSubmit(e: React.FormEvent<HTMLFormElement>) {
+  function handleLostImageChange(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setLostError("Please select a valid image file.");
+      e.target.value = "";
+      return;
+    }
+
+    setLostError("");
+    setLostImage(file);
+
+    if (lostImagePreview) {
+      URL.revokeObjectURL(lostImagePreview);
+    }
+
+    setLostImagePreview(URL.createObjectURL(file));
+  }
+
+  function removeLostImage() {
+    if (lostImagePreview) {
+      URL.revokeObjectURL(lostImagePreview);
+    }
+
+    setLostImage(null);
+    setLostImagePreview("");
+  }
+
+  async function handleLostSubmit(
+    e: React.FormEvent<HTMLFormElement>
+  ) {
     e.preventDefault();
 
     setLostError("");
     setLostMessage("");
+    setIsSubmittingLost(true);
 
-    const { data: { user }, error: userError } =
-      await supabase.auth.getUser();
+    try {
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
 
-    if (userError || !user) {
-      setLostError("Please log in before reporting an item.");
-      return;
+      if (userError || !user) {
+        setLostError("Please log in before reporting an item.");
+        return;
+      }
+
+      let imageUrl: string | null = null;
+
+      // Upload image only if the user selected one
+      if (lostImage) {
+        const safeFileName = lostImage.name.replace(
+          /[^a-zA-Z0-9.-]/g,
+          "_"
+        );
+
+        const filePath = `${user.id}/${crypto.randomUUID()}-${safeFileName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("item-images")
+          .upload(filePath, lostImage);
+
+        if (uploadError) {
+          setLostError("Image upload failed: " + uploadError.message);
+          return;
+        }
+
+        const { data: publicUrlData } = supabase.storage
+          .from("item-images")
+          .getPublicUrl(filePath);
+
+        imageUrl = publicUrlData.publicUrl;
+      }
+
+      // Save lost item report
+      const { error } = await supabase.from("items").insert({
+        user_id: user.id,
+        item_name: lostTitle.trim(),
+        category: lostCategory,
+        location: lostLocation.trim(),
+        date_lost_found: lostDate,
+        description: lostDetails.trim(),
+        status: "lost",
+        image_url: imageUrl,
+      });
+
+      if (error) {
+        setLostError(error.message);
+        return;
+      }
+
+      setLostMessage("Lost item reported successfully!");
+
+      setLostTitle("");
+      setLostCategory("Personal Belongings");
+      setLostLocation("");
+      setLostDate("");
+      setLostDetails("");
+      removeLostImage();
+
+    } catch (error) {
+      console.error("Lost item submission error:", error);
+      setLostError("Something went wrong. Please try again.");
+    } finally {
+      setIsSubmittingLost(false);
     }
-
-    const { error } = await supabase.from("items").insert({
-      user_id: user.id,
-      item_name: lostTitle.trim(),
-      category: lostCategory,
-      location: lostLocation.trim(),
-      date_lost_found: lostDate,
-      description: lostDetails.trim(),
-      status: "lost",
-    });
-
-    if (error) {
-      setLostError(error.message);
-      return;
-    }
-
-    setLostMessage("Lost item reported successfully!");
-
-    setLostTitle("");
-    setLostLocation("");
-    setLostDate("");
-    setLostDetails("");
   }
 
   if (page === "login") {
@@ -155,11 +235,58 @@ function App() {
               required
             />
 
-            {lostError && <p className="error-message">{lostError}</p>}
-            {lostMessage && <p className="success-message">{lostMessage}</p>}
+            <label>
+              Item Image <span>(Optional)</span>
+            </label>
 
-            <button type="submit" className="found-submit">
-              Submit Lost Item Report
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleLostImageChange}
+            />
+
+            {lostImagePreview && (
+              <div style={{ marginTop: "12px" }}>
+                <img
+                  src={lostImagePreview}
+                  alt="Lost item preview"
+                  style={{
+                    width: "200px",
+                    height: "200px",
+                    objectFit: "contain",
+                    backgroundColor: "#f5f5f5",
+                    borderRadius: "8px",
+                  }}
+                />
+
+                <br />
+
+                <button
+                  type="button"
+                  onClick={removeLostImage}
+                  style={{ marginTop: "8px" }}
+                >
+                  Remove Image
+                </button>
+              </div>
+            )}
+
+            {lostError && (
+              <p className="error-message">{lostError}</p>
+            )}
+
+            {lostMessage && (
+              <p className="success-message">{lostMessage}</p>
+            )}
+
+            <button
+              type="submit"
+              className="found-submit"
+              disabled={isSubmittingLost}
+            >
+              {isSubmittingLost
+                ? "Submitting..."
+                : "Submit Lost Item Report"}
             </button>
           </form>
         </div>
