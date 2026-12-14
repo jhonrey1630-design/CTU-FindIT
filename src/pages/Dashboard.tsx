@@ -129,7 +129,7 @@ console.log("Dashboard error:", itemsError);
           <a href="#overview" className="nav-active">Home</a>
 
           <a href="#actions">Services</a>
-          <a href="#reports">My Reports</a>
+          <a href="#reports">All Reports</a>
 
           <button type="button" className="nav-browse" onClick={onBrowseItems}>
             Browse Items ↗
