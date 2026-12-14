@@ -5,41 +5,102 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import FoundItem from "./pages/FoundItem";
 import BrowseItems from "./pages/BrowseItems";
+import AdminDashboard from "./pages/AdminDashboard";
 import { supabase } from "./lib/supabase";
 import "./App.css";
 
 function App() {
   const [page, setPage] = useState("home");
   const [loading, setLoading] = useState(true);
+  const [userRole, setUserRole] = useState<string | null>(null);
 
+  // Check the logged-in user's role
+  async function checkUserRole(userId: string) {
+    const { data, error } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Role checking error:", error);
+      setUserRole(null);
+      setPage("role-error");
+      return;
+    }
+
+    // Accounts without an assigned role are treated as students.
+    if (!data) {
+      setUserRole("student");
+      setPage("dashboard");
+      return;
+    }
+
+    if (data.role === "admin") {
+      setUserRole("admin");
+      setPage("admin");
+    } else if (data.role === "student") {
+      setUserRole("student");
+      setPage("dashboard");
+    } else {
+      setUserRole(null);
+      setPage("role-error");
+    }
+  }
+
+  // Check existing session and listen for authentication changes
   useEffect(() => {
-    // Check existing Supabase session
-    supabase.auth.getSession().then(({ data, error }) => {
+    let mounted = true;
+
+    async function initializeSession() {
+      const { data, error } = await supabase.auth.getSession();
+
       if (error) {
         console.error("Session error:", error);
       }
 
+      if (!mounted) return;
+
       if (data.session) {
-        setPage("dashboard");
+        await checkUserRole(data.session.user.id);
+      } else {
+        setPage("home");
       }
 
-      setLoading(false);
-    });
+      if (mounted) {
+        setLoading(false);
+      }
+    }
 
-    // Listen for authentication changes
+    initializeSession();
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_IN" && session) {
-        setPage("dashboard");
+        setLoading(true);
+
+        // Run the database query outside the auth callback.
+        setTimeout(() => {
+          if (mounted) {
+            checkUserRole(session.user.id).finally(() => {
+              if (mounted) setLoading(false);
+            });
+          }
+        }, 0);
       }
 
       if (event === "SIGNED_OUT") {
+        setUserRole(null);
         setPage("home");
+        setLoading(false);
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   // Dark mode state
@@ -57,15 +118,16 @@ function App() {
     }
   }, [darkMode]);
 
- const themeToggle = (
-  <button
-    className="theme-toggle"
-    onClick={() => setDarkMode(!darkMode)}
-    title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
-  >
-    {darkMode ? "☀️" : "🌙"}
-  </button>
-)
+  const themeToggle = (
+    <button
+      className="theme-toggle"
+      onClick={() => setDarkMode(!darkMode)}
+      title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+    >
+      {darkMode ? "☀️" : "🌙"}
+    </button>
+  );
+
   // Lost item form state
   const [lostTitle, setLostTitle] = useState("");
   const [lostCategory, setLostCategory] = useState("Personal Belongings");
@@ -190,296 +252,320 @@ function App() {
     }
   }
 
+  // Loading screen
   if (loading) {
-  return <p>Loading your session...</p>;
+    return <p>Loading your session...</p>;
+  }
+
+  // Account role error
+  if (page === "role-error") {
+    return (
+      <div className="auth-page">
+        <div className="auth-card">
+          <h2>Account Access Error</h2>
+          <p>
+            We couldn't verify your account role.
+            Please contact the administrator.
+          </p>
+          <button
+            className="auth-button"
+            onClick={async () => {
+              await supabase.auth.signOut();
+            }}
+          >
+            Logout
+          </button>
+        </div>
+      </div>
+    );
   }
 
   // Login page
   if (page === "login") {
     return (
-      <>
-        <Login
-          onBack={() => setPage("home")}
-          onRegister={() => setPage("register")}
-          onLogin={() => setPage("dashboard")}
-        />
-      </>
+      <Login
+        onBack={() => setPage("home")}
+        onRegister={() => setPage("register")}
+        onLogin={() => {
+          // Supabase authentication listener checks the user's role.
+        }}
+      />
     );
   }
 
   // Register page
   if (page === "register") {
     return (
-      <>
-        <Register
-          onLogin={() => setPage("login")}
-          onBack={() => setPage("home")}
-        />
-      </>
+      <Register
+        onLogin={() => setPage("login")}
+        onBack={() => setPage("home")}
+      />
     );
   }
 
-  // Dashboard page
-  if (page === "dashboard") {
+  // Admin Dashboard
+  if (page === "admin" && userRole === "admin") {
     return (
-      <>
-        <Dashboard
-          onLogout={async () => {
-            await supabase.auth.signOut();
-            setPage("home");
-          }}
-          onReportLost={() => {
-            setLostError("");
-            setLostMessage("");
-            setPage("lost-item");
-          }}
-          onReportFound={() => setPage("found-item")}
-          onBrowseItems={() => setPage("browse-items")}
-          darkMode={darkMode}
-          onToggleDarkMode={() => setDarkMode(!darkMode)}
-        />
-      </>
+      <AdminDashboard
+        onLogout={async () => {
+          await supabase.auth.signOut();
+        }}
+      />
+    );
+  }
+
+  // Student Dashboard
+  if (page === "dashboard" && userRole === "student") {
+    return (
+      <Dashboard
+        onLogout={async () => {
+          await supabase.auth.signOut();
+        }}
+        onReportLost={() => {
+          setLostError("");
+          setLostMessage("");
+          setPage("lost-item");
+        }}
+        onReportFound={() => setPage("found-item")}
+        onBrowseItems={() => setPage("browse-items")}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode(!darkMode)}
+      />
     );
   }
 
   // Report Lost Item page
-  if (page === "lost-item") {
+  if (page === "lost-item" && userRole === "student") {
     return (
-      <>
-        <div className="found-page">
-          <div className="found-container">
-            <button
-              type="button"
-              className="found-back"
-              onClick={() => setPage("dashboard")}
+      <div className="found-page">
+        <div className="found-container">
+          <button
+            type="button"
+            className="found-back"
+            onClick={() => setPage("dashboard")}
+          >
+            ← Back to Dashboard
+          </button>
+
+          <h1>Report Lost Item</h1>
+          <p>
+            Post a missing item so other CTU Danao students can help spot it.
+          </p>
+
+          <form onSubmit={handleLostSubmit}>
+            <label>Item Name</label>
+            <input
+              type="text"
+              placeholder="Example: Blue Water Bottle"
+              value={lostTitle}
+              onChange={(e) => setLostTitle(e.target.value)}
+              required
+            />
+
+            <label>Category</label>
+            <select
+              value={lostCategory}
+              onChange={(e) => setLostCategory(e.target.value)}
             >
-              ← Back to Dashboard
+              <option>Electronics</option>
+              <option>Personal Belongings</option>
+              <option>School Supplies</option>
+              <option>Clothing</option>
+              <option>Others</option>
+            </select>
+
+            <label>Last Seen Location</label>
+            <input
+              type="text"
+              placeholder="Example: COT Building"
+              value={lostLocation}
+              onChange={(e) => setLostLocation(e.target.value)}
+              required
+            />
+
+            <label>Date Lost</label>
+            <input
+              type="date"
+              value={lostDate}
+              onChange={(e) => setLostDate(e.target.value)}
+              required
+            />
+
+            <label>Description</label>
+            <textarea
+              placeholder="Describe the item you lost..."
+              rows={4}
+              value={lostDetails}
+              onChange={(e) => setLostDetails(e.target.value)}
+              required
+            />
+
+            <label>
+              Item Image <span>(Optional)</span>
+            </label>
+
+            <input
+              type="file"
+              accept="image/*"
+              onChange={handleLostImageChange}
+            />
+
+            {lostImagePreview && (
+              <div style={{ marginTop: "12px" }}>
+                <img
+                  src={lostImagePreview}
+                  alt="Lost item preview"
+                  style={{
+                    width: "200px",
+                    height: "200px",
+                    objectFit: "contain",
+                    backgroundColor: "#f5f5f5",
+                    borderRadius: "8px",
+                  }}
+                />
+
+                <br />
+
+                <button
+                  type="button"
+                  onClick={removeLostImage}
+                  style={{ marginTop: "8px" }}
+                >
+                  Remove Image
+                </button>
+              </div>
+            )}
+
+            {lostError && (
+              <p className="error-message">{lostError}</p>
+            )}
+
+            {lostMessage && (
+              <p className="success-message">{lostMessage}</p>
+            )}
+
+            <button
+              type="submit"
+              className="found-submit"
+              disabled={isSubmittingLost}
+            >
+              {isSubmittingLost
+                ? "Submitting..."
+                : "Submit Lost Item Report"}
             </button>
-
-            <h1>Report Lost Item</h1>
-            <p>
-              Post a missing item so other CTU Danao students can help spot it.
-            </p>
-
-            <form onSubmit={handleLostSubmit}>
-              <label>Item Name</label>
-              <input
-                type="text"
-                placeholder="Example: Blue Water Bottle"
-                value={lostTitle}
-                onChange={(e) => setLostTitle(e.target.value)}
-                required
-              />
-
-              <label>Category</label>
-              <select
-                value={lostCategory}
-                onChange={(e) => setLostCategory(e.target.value)}
-              >
-                <option>Electronics</option>
-                <option>Personal Belongings</option>
-                <option>School Supplies</option>
-                <option>Clothing</option>
-                <option>Others</option>
-              </select>
-
-              <label>Last Seen Location</label>
-              <input
-                type="text"
-                placeholder="Example: COT Building"
-                value={lostLocation}
-                onChange={(e) => setLostLocation(e.target.value)}
-                required
-              />
-
-              <label>Date Lost</label>
-              <input
-                type="date"
-                value={lostDate}
-                onChange={(e) => setLostDate(e.target.value)}
-                required
-              />
-
-              <label>Description</label>
-              <textarea
-                placeholder="Describe the item you lost..."
-                rows={4}
-                value={lostDetails}
-                onChange={(e) => setLostDetails(e.target.value)}
-                required
-              />
-
-              <label>
-                Item Image <span>(Optional)</span>
-              </label>
-
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleLostImageChange}
-              />
-
-              {lostImagePreview && (
-                <div style={{ marginTop: "12px" }}>
-                  <img
-                    src={lostImagePreview}
-                    alt="Lost item preview"
-                    style={{
-                      width: "200px",
-                      height: "200px",
-                      objectFit: "contain",
-                      backgroundColor: "#f5f5f5",
-                      borderRadius: "8px",
-                    }}
-                  />
-
-                  <br />
-
-                  <button
-                    type="button"
-                    onClick={removeLostImage}
-                    style={{ marginTop: "8px" }}
-                  >
-                    Remove Image
-                  </button>
-                </div>
-              )}
-
-              {lostError && (
-                <p className="error-message">{lostError}</p>
-              )}
-
-              {lostMessage && (
-                <p className="success-message">{lostMessage}</p>
-              )}
-
-              <button
-                type="submit"
-                className="found-submit"
-                disabled={isSubmittingLost}
-              >
-                {isSubmittingLost
-                  ? "Submitting..."
-                  : "Submit Lost Item Report"}
-              </button>
-            </form>
-          </div>
+          </form>
         </div>
-      </>
+      </div>
     );
   }
 
   // Report Found Item page
-  if (page === "found-item") {
+  if (page === "found-item" && userRole === "student") {
     return (
-      <>
-        <FoundItem onBack={() => setPage("dashboard")} />
-      </>
+      <FoundItem onBack={() => setPage("dashboard")} />
     );
   }
 
   // Browse Items page
-  if (page === "browse-items") {
+  if (page === "browse-items" && userRole === "student") {
     return (
-      <>
-        <BrowseItems onBack={() => setPage("dashboard")} />
-      </>
+      <BrowseItems onBack={() => setPage("dashboard")} />
     );
   }
 
   // Homepage
   return (
-    <>
+    <div className="app">
+      <nav className="navbar">
+        <h2 className="logo">CTU FindIT</h2>
 
-      <div className="app">
-        <nav className="navbar">
-          <h2 className="logo">CTU FindIT</h2>
+        <div className="nav-links">
+          <a href="#home">Home</a>
+          <a href="#features">Features</a>
+          <a href="#about">About</a>
+          <a href="#contact">Contact</a>
+        </div>
 
-          <div className="nav-links">
-            <a href="#home">Home</a>
-            <a href="#features">Features</a>
-            <a href="#about">About</a>
-            <a href="#contact">Contact</a>
-          </div>
-          <div style={{
+        <div
+          style={{
             display: "flex",
             alignItems: "center",
-            gap: "12px"
-          }}>
-            <button
-              type="button"
-              className="login-btn"
-              onClick={() => setPage("login")}
-            >
-              Login
-            </button>
-            {themeToggle}
-          </div>
-        </nav>
+            gap: "12px",
+          }}
+        >
+          <button
+            type="button"
+            className="login-btn"
+            onClick={() => setPage("login")}
+          >
+            Login
+          </button>
+          {themeToggle}
+        </div>
+      </nav>
 
-        <section className="hero" id="home">
-          <div className="hero-content">
-            <span className="tag">CTU Danao Campus</span>
+      <section className="hero" id="home">
+        <div className="hero-content">
+          <span className="tag">CTU Danao Campus</span>
 
-            <h1>
-              Lost Something?
-              <br />
-              <span>Find It Here.</span>
-            </h1>
+          <h1>
+            Lost Something?
+            <br />
+            <span>Find It Here.</span>
+          </h1>
 
-            <p>
-              CTU FindIT helps students report lost items and find belongings
-              reported by other students.
-            </p>
-
-            <div className="hero-buttons">
-              <a href="#features" className="primary-btn">
-                Explore Items
-              </a>
-              <a href="#about" className="secondary-btn">
-                Learn More
-              </a>
-            </div>
-          </div>
-        </section>
-
-        <section className="features" id="features">
-          <h2>What Can You Do?</h2>
-          <p className="section-description">
-            A simple way to manage lost and found belongings.
-          </p>
-
-          <div className="feature-container">
-            <div className="feature-card">
-              <h3>Report Lost Items</h3>
-              <p>Report belongings you have lost around the campus.</p>
-            </div>
-
-            <div className="feature-card">
-              <h3>Report Found Items</h3>
-              <p>Help other students by reporting items you have found.</p>
-            </div>
-
-            <div className="feature-card">
-              <h3>Browse Items</h3>
-              <p>Search and view items reported by other students.</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="about" id="about">
-          <h2>About CTU FindIT</h2>
           <p>
-            CTU FindIT is a lost and found management system designed for
-            students of Cebu Technological University - Danao Campus.
+            CTU FindIT helps students report lost items and find belongings
+            reported by other students.
           </p>
-        </section>
 
-        <footer id="contact">
-          <p>© 2026 CTU FindIT | CTU Danao Campus</p>
-        </footer>
-      </div>
-    </>
+          <div className="hero-buttons">
+            <a href="#features" className="primary-btn">
+              Explore Items
+            </a>
+            <a href="#about" className="secondary-btn">
+              Learn More
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section className="features" id="features">
+        <h2>What Can You Do?</h2>
+        <p className="section-description">
+          A simple way to manage lost and found belongings.
+        </p>
+
+        <div className="feature-container">
+          <div className="feature-card">
+            <h3>Report Lost Items</h3>
+            <p>Report belongings you have lost around the campus.</p>
+          </div>
+
+          <div className="feature-card">
+            <h3>Report Found Items</h3>
+            <p>Help other students by reporting items you have found.</p>
+          </div>
+
+          <div className="feature-card">
+            <h3>Browse Items</h3>
+            <p>Search and view items reported by other students.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="about" id="about">
+        <h2>About CTU FindIT</h2>
+        <p>
+          CTU FindIT is a lost and found management system designed for
+          students of Cebu Technological University - Danao Campus.
+        </p>
+      </section>
+
+      <footer id="contact">
+        <p>© 2026 CTU FindIT | CTU Danao Campus</p>
+      </footer>
+    </div>
   );
 }
 
