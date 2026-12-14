@@ -282,14 +282,28 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
   }
 
   useEffect(() => {
-    if (activePage === 'Dashboard') {
-      fetchDashboardData()
-    }
+  let ignore = false
 
-    if (activePage === 'Manage Users') {
-      fetchUsers()
-    }
-  }, [activePage])
+  if (activePage === 'Dashboard') {
+    Promise.resolve().then(async () => {
+      if (!ignore) {
+        await fetchDashboardData()
+      }
+    })
+  }
+
+  if (activePage === 'Manage Users') {
+    Promise.resolve().then(async () => {
+      if (!ignore) {
+        await fetchUsers()
+      }
+    })
+  }
+
+  return () => {
+    ignore = true
+  }
+}, [activePage])
 
   const filteredUsers = users.filter(user => {
     const search = userSearch.toLowerCase()
