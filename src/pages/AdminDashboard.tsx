@@ -14,6 +14,11 @@
     created_at: string
   }
 
+  type LostAnalytics = {
+    category: string | null
+    date_lost_found: string
+  }
+
   type UserProfile = {
     id: string
     full_name: string
@@ -63,6 +68,8 @@
       'Settings'
     ]
 
+    const [lostAnalytics, setLostAnalytics] = useState<LostAnalytics[]>([])
+
     async function fetchDashboardData() {
       setLoading(true)
       setError('')
@@ -73,7 +80,8 @@
           lostResult,
           foundResult,
           returnedResult,
-          recentResult
+          recentResult,
+          lostAnalyticsResult
         ] = await Promise.all([
           supabase
             .from('profiles')
@@ -98,7 +106,12 @@
             .from('items')
             .select('id, item_name, status, created_at')
             .order('created_at', { ascending: false })
-            .limit(5)
+            .limit(5),
+
+          supabase
+            .from('items')
+            .select('category, date_lost_found')
+            .eq('status', 'lost')
         ])
 
         const results = [
@@ -106,7 +119,8 @@
           lostResult,
           foundResult,
           returnedResult,
-          recentResult
+          recentResult,
+          lostAnalyticsResult
         ]
 
         const failedResult = results.find(result => result.error)
@@ -123,6 +137,7 @@
         })
 
         setRecentItems(recentResult.data ?? [])
+        setLostAnalytics(lostAnalyticsResult.data ?? [])
 
       } catch (err) {
         console.error('Dashboard loading error:', err)
@@ -323,6 +338,54 @@
       user => user.role === 'admin'
     )
 
+    // DAILY LOST ITEM REPORTS - LAST 7 DAYS
+    const dailyLostReports = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date()
+    date.setHours(0, 0, 0, 0)
+    date.setDate(date.getDate() - (6 - index))
+
+    const dateKey = [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, '0'),
+      String(date.getDate()).padStart(2, '0')
+    ].join('-')
+
+    const count = lostAnalytics.filter(item => {
+      const reportedDate = new Date(item.date_lost_found)
+
+      const reportedKey = [
+        reportedDate.getFullYear(),
+        String(reportedDate.getMonth() + 1).padStart(2, '0'),
+        String(reportedDate.getDate()).padStart(2, '0')
+      ].join('-')
+
+      return reportedKey === dateKey
+    }).length
+
+    return {
+      date,
+      label: date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric'
+      }),
+      count
+    }
+    })
+
+    // POPULAR LOST ITEM CATEGORIES
+    const categoryCounts = Object.entries(
+      lostAnalytics.reduce((counts, item) => {
+        const category = item.category?.trim() || 'Uncategorized'
+
+        counts[category] = (counts[category] || 0) + 1
+
+        return counts
+      }, {} as Record<string, number>)
+    )
+      .map(([category, count]) => ({ category, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5)
+
     return (
       <div className="admin-container">
 
@@ -390,6 +453,168 @@
                   <h3>Returned Items</h3>
                   <h1>{loading ? '...' : stats.returnedItems}</h1>
                   <p>Successfully returned</p>
+                </div>
+
+              </section>
+              
+              {/* DASHBOARD ANALYTICS */}
+              <section className="admin-analytics">
+
+                {/* DAILY LOST ITEMS GRAPH */}
+                <div className="admin-content-card">
+
+                  <h2>Daily Lost Item Reports</h2>
+                  <p>Number of lost items reported in the last 7 days.</p>
+
+                  {loading ? (
+                    <p>Loading graph...</p>
+                  ) : (
+                    <div className="admin-chart">
+
+                      <svg viewBox="0 0 600 230" width="100%">
+
+                        {(() => {
+                          const maxCount = Math.max(
+                            1,
+                            ...dailyLostReports.map(item => item.count + (item.count * .60))
+                          )
+
+                          const chartHeight = 160
+                          const chartWidth = 520
+                          const points = dailyLostReports.map((item, index) => {
+                            const x = 45 + index * (chartWidth / 6)
+                            const y = 180 - (item.count / maxCount) * chartHeight
+
+                            return `${x},${y}`
+                          }).join(' ')
+
+                          return (
+                            <>
+                              {[0, 1, 2, 3, 4].map(index => {
+                                const value = Math.ceil(maxCount * (4 - index) / 4)
+                                const y = 20 + index * 40
+
+                                return (
+                                  <g key={index}>
+                                    <line
+                                      x1="45"
+                                      y1={y}
+                                      x2="565"
+                                      y2={y}
+                                      stroke="#e2e8f0"
+                                      strokeDasharray="4"
+                                    />
+
+                                    <text
+                                      x="30"
+                                      y={y + 4}
+                                      textAnchor="end"
+                                      fontSize="11"
+                                      fill="#64748b"
+                                    >
+                                      {value}
+                                    </text>
+                                  </g>
+                                )
+                              })}
+
+                              <polyline
+                                points={points}
+                                fill="none"
+                                stroke="#3288bb"
+                                strokeWidth="3"
+                                strokeLinejoin="round"
+                                strokeLinecap="round"
+                              />
+
+                              {dailyLostReports.map((item, index) => {
+                                const x = 45 + index * (chartWidth / 6)
+                                const y = 180 - (item.count / maxCount) * chartHeight
+
+                                return (
+                                  <g key={item.label}>
+                                    <circle
+                                      cx={x}
+                                      cy={y}
+                                      r="5"
+                                      fill="#3288bb"
+                                    />
+
+                                    <text
+                                      x={x}
+                                      y={y - 12}
+                                      textAnchor="middle"
+                                      fontSize="11"
+                                      fill="#173b57"
+                                      fontWeight="bold"
+                                    >
+                                      {item.count}
+                                    </text>
+
+                                    <text
+                                      x={x}
+                                      y="205"
+                                      textAnchor="middle"
+                                      fontSize="11"
+                                      fill="#64748b"
+                                    >
+                                      {item.label}
+                                    </text>
+                                  </g>
+                                )
+                              })}
+                            </>
+                          )
+                        })()}
+
+                      </svg>
+
+                    </div>
+                  )}
+
+                </div>
+
+
+                {/* POPULAR CATEGORIES GRAPH */}
+                <div className="admin-content-card">
+
+                  <h2>Popular Lost Item Categories</h2>
+                  <p>Most frequently reported lost item categories.</p>
+
+                  {loading ? (
+                    <p>Loading graph...</p>
+                  ) : categoryCounts.length === 0 ? (
+                    <p>No lost item categories available yet.</p>
+                  ) : (
+                    <div className="category-chart">
+
+                      {categoryCounts.map(item => {
+                        const maxCount = categoryCounts[0].count
+
+                        const percentage = (item.count / maxCount) * 100
+
+                        return (
+                          <div className="category-item" key={item.category}>
+
+                            <div className="category-info">
+                              <span>{item.category}</span>
+                              <strong>{item.count}</strong>
+                            </div>
+
+                            <div className="category-bar-bg">
+                              <div
+                                className="category-bar"
+                                style={{ width: `${percentage}%` }}
+                              />
+                            </div>
+
+                          </div>
+                        )
+                      })}
+
+                    </div>
+                  )}
+
                 </div>
 
               </section>
