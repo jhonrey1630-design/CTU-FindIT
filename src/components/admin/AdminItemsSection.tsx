@@ -22,6 +22,35 @@ type AdminItemsSectionProps = {
   kind: ItemKind
 }
 
+const secondaryButtonStyle: React.CSSProperties = {
+  background: '#f1f5f9',
+  color: '#1e293b',
+  border: '1px solid #cbd5e1',
+  padding: '8px 12px',
+  borderRadius: '6px',
+  cursor: 'pointer',
+  fontWeight: 500
+}
+
+const inputStyle: React.CSSProperties = {
+  width: '100%',
+  padding: '10px 12px',
+  margin: '6px 0 14px',
+  border: '1px solid #cbd5e1',
+  borderRadius: '6px',
+  background: '#ffffff',
+  color: '#1e293b',
+  fontSize: '14px',
+  boxSizing: 'border-box'
+}
+
+const labelStyle: React.CSSProperties = {
+  display: 'block',
+  fontWeight: 600,
+  color: '#1e293b',
+  fontSize: '14px'
+}
+
 function AdminItemsSection({ kind }: AdminItemsSectionProps) {
   const [items, setItems] = useState<SupabaseItem[]>([])
   const [oppositeItems, setOppositeItems] = useState<SupabaseItem[]>([])
@@ -41,7 +70,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
 
   // Add / Edit Form Fields
   const [formItemName, setFormItemName] = useState('')
-  const [formCategory, setFormCategory] = useState('General')
+  const [formCategory, setFormCategory] = useState('Personal Belongings')
   const [formLocation, setFormLocation] = useState('')
   const [formDescription, setFormDescription] = useState('')
   const [formStatus, setFormStatus] = useState<string>(kind)
@@ -51,7 +80,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
   const sectionLabel = kind === 'lost' ? 'Lost' : 'Found'
   const oppositeKind: ItemKind = kind === 'lost' ? 'found' : 'lost'
 
-  // Lint-safe initial load (avoids synchronous setState inside useEffect)
+  // Lint-safe initial load
   useEffect(() => {
     let ignore = false
 
@@ -126,21 +155,25 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
     }
   }
 
-  // Find potential keyword/category matches from the opposite list
+  // Match by meaningful item-name keywords (ignores generic filler words & broad categories)
   function getPotentialMatches(item: SupabaseItem): SupabaseItem[] {
+    const stopWords = new Set(['the', 'and', 'for', 'with', 'nako', 'ang', 'mga'])
     const words = item.item_name
       .toLowerCase()
-      .split(/\s+/)
-      .filter(w => w.length >= 3)
+      .split(/[^a-z0-9]+/)
+      .filter(w => w.length >= 3 && !stopWords.has(w))
+
+    if (words.length === 0) return []
 
     return oppositeItems.filter(candidate => {
-      const candidateName = candidate.item_name.toLowerCase()
-      const wordMatch = words.some(w => candidateName.includes(w))
-      const categoryMatch =
-        Boolean(item.category) &&
-        Boolean(candidate.category) &&
-        item.category?.toLowerCase() === candidate.category?.toLowerCase()
-      return wordMatch || categoryMatch
+      const candidateWords = candidate.item_name
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter(w => w.length >= 3 && !stopWords.has(w))
+
+      return words.some(w =>
+        candidateWords.some(cw => cw === w || cw.includes(w) || w.includes(cw))
+      )
     })
   }
 
@@ -171,7 +204,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
   // Open Add Modal
   function openAddModal() {
     setFormItemName('')
-    setFormCategory('General')
+    setFormCategory('Personal Belongings')
     setFormLocation('')
     setFormDescription('')
     setFormStatus(kind)
@@ -216,7 +249,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
   function openEditModal(item: SupabaseItem) {
     setEditingItem(item)
     setFormItemName(item.item_name || '')
-    setFormCategory(item.category || 'General')
+    setFormCategory(item.category || 'Personal Belongings')
     setFormLocation(item.location || '')
     setFormDescription(item.description || '')
     setFormStatus(item.status || kind)
@@ -361,7 +394,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
             flexWrap: 'wrap'
           }}
         >
-          <h2>
+          <h2 style={{ color: '#0f172a', margin: 0 }}>
             {sectionLabel} Items Directory ({filteredItems.length})
           </h2>
 
@@ -370,7 +403,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
               onClick={openAddModal}
               style={{
                 background: '#1e3a8a',
-                color: '#fff',
+                color: '#ffffff',
                 border: 'none',
                 padding: '9px 14px',
                 borderRadius: '6px',
@@ -381,7 +414,11 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
               + Log {sectionLabel} Item
             </button>
 
-            <button onClick={refreshItems} disabled={loading}>
+            <button
+              onClick={refreshItems}
+              disabled={loading}
+              style={secondaryButtonStyle}
+            >
               {loading ? 'Loading...' : 'Refresh'}
             </button>
           </div>
@@ -404,8 +441,11 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
             style={{
               flex: '1 1 260px',
               padding: '10px 12px',
-              border: '1px solid #ddd',
+              border: '1px solid #cbd5e1',
               borderRadius: '6px',
+              background: '#ffffff',
+              color: '#1e293b',
+              fontSize: '14px',
               boxSizing: 'border-box'
             }}
           />
@@ -415,14 +455,23 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
             onChange={e => setStatusFilter(e.target.value as 'active' | 'returned' | 'all')}
             style={{
               padding: '10px 12px',
-              border: '1px solid #ddd',
+              border: '1px solid #cbd5e1',
               borderRadius: '6px',
-              background: '#fff'
+              background: '#ffffff',
+              color: '#1e293b',
+              fontSize: '14px',
+              cursor: 'pointer'
             }}
           >
-            <option value="active">Status: Open ({sectionLabel})</option>
-            <option value="returned">Status: Returned</option>
-            <option value="all">Status: All</option>
+            <option value="active" style={{ color: '#1e293b', background: '#ffffff' }}>
+              Status: Open ({sectionLabel})
+            </option>
+            <option value="returned" style={{ color: '#1e293b', background: '#ffffff' }}>
+              Status: Returned
+            </option>
+            <option value="all" style={{ color: '#1e293b', background: '#ffffff' }}>
+              Status: All
+            </option>
           </select>
 
           {categories.length > 1 && (
@@ -431,13 +480,20 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
               onChange={e => setCategoryFilter(e.target.value)}
               style={{
                 padding: '10px 12px',
-                border: '1px solid #ddd',
+                border: '1px solid #cbd5e1',
                 borderRadius: '6px',
-                background: '#fff'
+                background: '#ffffff',
+                color: '#1e293b',
+                fontSize: '14px',
+                cursor: 'pointer'
               }}
             >
               {categories.map(cat => (
-                <option key={cat} value={cat}>
+                <option
+                  key={cat}
+                  value={cat}
+                  style={{ color: '#1e293b', background: '#ffffff' }}
+                >
                   Category: {cat}
                 </option>
               ))}
@@ -448,7 +504,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
         {error && <p className="error-message">{error}</p>}
 
         {loading ? (
-          <p>Loading {kind} items...</p>
+          <p style={{ color: '#475569' }}>Loading {kind} items...</p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
             <table
@@ -458,21 +514,33 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                 marginTop: '10px'
               }}
             >
-              <thead>
+              <thead style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
                 <tr>
-                  <th style={{ textAlign: 'left', padding: '12px' }}>Item Name</th>
-                  <th style={{ textAlign: 'left', padding: '12px' }}>Category / Location</th>
-                  <th style={{ textAlign: 'left', padding: '12px' }}>Status</th>
-                  <th style={{ textAlign: 'left', padding: '12px' }}>Match Check</th>
-                  <th style={{ textAlign: 'left', padding: '12px' }}>Date Reported</th>
-                  <th style={{ textAlign: 'left', padding: '12px' }}>Actions</th>
+                  <th style={{ textAlign: 'left', padding: '12px', color: '#334155', fontWeight: 700 }}>
+                    Item Name
+                  </th>
+                  <th style={{ textAlign: 'left', padding: '12px', color: '#334155', fontWeight: 700 }}>
+                    Category / Location
+                  </th>
+                  <th style={{ textAlign: 'left', padding: '12px', color: '#334155', fontWeight: 700 }}>
+                    Status
+                  </th>
+                  <th style={{ textAlign: 'left', padding: '12px', color: '#334155', fontWeight: 700 }}>
+                    Match Check
+                  </th>
+                  <th style={{ textAlign: 'left', padding: '12px', color: '#334155', fontWeight: 700 }}>
+                    Date Reported
+                  </th>
+                  <th style={{ textAlign: 'left', padding: '12px', color: '#334155', fontWeight: 700 }}>
+                    Actions
+                  </th>
                 </tr>
               </thead>
 
               <tbody>
                 {filteredItems.length === 0 ? (
                   <tr>
-                    <td colSpan={6} style={{ padding: '16px', color: '#666' }}>
+                    <td colSpan={6} style={{ padding: '16px', color: '#475569' }}>
                       No {kind} items match the current filter.
                     </td>
                   </tr>
@@ -482,15 +550,15 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                     const isReturned = item.status === 'returned'
 
                     return (
-                      <tr key={item.id} style={{ borderTop: '1px solid #eee' }}>
-                        <td style={{ padding: '12px', fontWeight: 600 }}>
+                      <tr key={item.id} style={{ borderTop: '1px solid #e2e8f0' }}>
+                        <td style={{ padding: '12px', fontWeight: 600, color: '#0f172a' }}>
                           {item.item_name}
                         </td>
 
-                        <td style={{ padding: '12px', color: '#555' }}>
-                          <div>{item.category || 'General'}</div>
+                        <td style={{ padding: '12px', color: '#334155' }}>
+                          <div style={{ fontWeight: 500 }}>{item.category || 'General'}</div>
                           {item.location && (
-                            <small style={{ color: '#777' }}>{item.location}</small>
+                            <small style={{ color: '#64748b' }}>{item.location}</small>
                           )}
                         </td>
 
@@ -535,20 +603,25 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                               {matches.length} possible {oppositeKind}
                             </span>
                           ) : (
-                            <span style={{ color: '#999', fontSize: '13px' }}>—</span>
+                            <span style={{ color: '#94a3b8', fontSize: '13px' }}>—</span>
                           )}
                         </td>
 
-                        <td style={{ padding: '12px' }}>
+                        <td style={{ padding: '12px', color: '#475569' }}>
                           {new Date(item.created_at).toLocaleDateString()}
                         </td>
 
                         <td style={{ padding: '12px', whiteSpace: 'nowrap' }}>
-                          <button onClick={() => setSelectedItem(item)}>Details</button>
+                          <button
+                            onClick={() => setSelectedItem(item)}
+                            style={secondaryButtonStyle}
+                          >
+                            Details
+                          </button>
 
                           <button
                             onClick={() => openEditModal(item)}
-                            style={{ marginLeft: '6px' }}
+                            style={{ ...secondaryButtonStyle, marginLeft: '6px' }}
                           >
                             Edit
                           </button>
@@ -560,11 +633,12 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                               style={{
                                 marginLeft: '6px',
                                 background: '#16a34a',
-                                color: '#fff',
+                                color: '#ffffff',
                                 border: 'none',
-                                padding: '8px 11px',
-                                borderRadius: '5px',
-                                cursor: 'pointer'
+                                padding: '8px 12px',
+                                borderRadius: '6px',
+                                cursor: 'pointer',
+                                fontWeight: 500
                               }}
                             >
                               Mark Returned
@@ -573,7 +647,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                             <button
                               onClick={() => handleQuickStatusChange(item, kind)}
                               disabled={actionLoading}
-                              style={{ marginLeft: '6px' }}
+                              style={{ ...secondaryButtonStyle, marginLeft: '6px' }}
                             >
                               Reopen
                             </button>
@@ -587,11 +661,12 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                             style={{
                               marginLeft: '6px',
                               background: '#dc2626',
-                              color: '#fff',
+                              color: '#ffffff',
                               border: 'none',
-                              padding: '8px 11px',
-                              borderRadius: '5px',
-                              cursor: 'pointer'
+                              padding: '8px 12px',
+                              borderRadius: '6px',
+                              cursor: 'pointer',
+                              fontWeight: 500
                             }}
                           >
                             Delete
@@ -614,7 +689,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0, 0, 0, 0.5)',
+            background: 'rgba(15, 23, 42, 0.55)',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
@@ -625,14 +700,14 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              background: '#fff',
+              background: '#ffffff',
               padding: '25px',
               borderRadius: '12px',
               width: '100%',
               maxWidth: '500px',
               maxHeight: '85vh',
               overflowY: 'auto',
-              color: '#333'
+              color: '#1e293b'
             }}
           >
             <div
@@ -642,11 +717,13 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                 alignItems: 'center'
               }}
             >
-              <h2>{selectedItem.item_name}</h2>
-              <button onClick={() => setSelectedItem(null)}>Close</button>
+              <h2 style={{ margin: 0, color: '#0f172a' }}>{selectedItem.item_name}</h2>
+              <button onClick={() => setSelectedItem(null)} style={secondaryButtonStyle}>
+                Close
+              </button>
             </div>
 
-            <hr />
+            <hr style={{ border: 'none', borderTop: '1px solid #e2e8f0', margin: '14px 0' }} />
 
             {selectedItem.image_url && (
               <img
@@ -694,18 +771,18 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
 
             {/* Potential Matches Section */}
             {selectedItem.status === kind && (
-              <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #eee' }}>
-                <h3 style={{ marginBottom: '8px' }}>
+              <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
+                <h3 style={{ marginBottom: '8px', color: '#0f172a' }}>
                   Potential {oppositeKind === 'found' ? 'Found' : 'Lost'} Matches
                 </h3>
                 {getPotentialMatches(selectedItem).length === 0 ? (
-                  <p style={{ color: '#666', fontSize: '14px' }}>
+                  <p style={{ color: '#64748b', fontSize: '14px' }}>
                     No matching {oppositeKind} items found yet.
                   </p>
                 ) : (
                   <ul style={{ paddingLeft: '18px', margin: 0 }}>
                     {getPotentialMatches(selectedItem).map(match => (
-                      <li key={match.id} style={{ marginBottom: '6px' }}>
+                      <li key={match.id} style={{ marginBottom: '6px', color: '#1e293b' }}>
                         <strong>{match.item_name}</strong>{' '}
                         {match.location ? `(${match.location})` : ''} —{' '}
                         {new Date(match.created_at).toLocaleDateString()}
@@ -731,7 +808,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0, 0, 0, 0.5)',
+            background: 'rgba(15, 23, 42, 0.55)',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
@@ -742,86 +819,69 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              background: '#fff',
+              background: '#ffffff',
               padding: '25px',
               borderRadius: '12px',
               width: '100%',
               maxWidth: '460px',
-              color: '#333'
+              color: '#1e293b'
             }}
           >
-            <h2>{editingItem ? `Edit ${sectionLabel} Item` : `Log New ${sectionLabel} Item`}</h2>
+            <h2 style={{ marginTop: 0, color: '#0f172a' }}>
+              {editingItem ? `Edit ${sectionLabel} Item` : `Log New ${sectionLabel} Item`}
+            </h2>
 
-            <label>Item Name *</label>
+            <label style={labelStyle}>Item Name *</label>
             <input
               type="text"
               value={formItemName}
               onChange={e => setFormItemName(e.target.value)}
               placeholder="e.g., Black Aquaflask 32oz"
-              style={{
-                width: '100%',
-                padding: '10px',
-                margin: '6px 0 14px',
-                boxSizing: 'border-box'
-              }}
+              style={inputStyle}
             />
 
-            <label>Category</label>
+            <label style={labelStyle}>Category</label>
             <input
               type="text"
               value={formCategory}
               onChange={e => setFormCategory(e.target.value)}
-              placeholder="e.g., ID / Cards, Electronics, Tumbler"
-              style={{
-                width: '100%',
-                padding: '10px',
-                margin: '6px 0 14px',
-                boxSizing: 'border-box'
-              }}
+              placeholder="e.g., Personal Belongings, ID / Cards, Electronics"
+              style={inputStyle}
             />
 
-            <label>Campus Location</label>
+            <label style={labelStyle}>Campus Location</label>
             <input
               type="text"
               value={formLocation}
               onChange={e => setFormLocation(e.target.value)}
-              placeholder="e.g., Engineering Bldg 2nd Floor"
-              style={{
-                width: '100%',
-                padding: '10px',
-                margin: '6px 0 14px',
-                boxSizing: 'border-box'
-              }}
+              placeholder="e.g., COT, Centrum, Oval"
+              style={inputStyle}
             />
 
-            <label>Status</label>
+            <label style={labelStyle}>Status</label>
             <select
               value={formStatus}
               onChange={e => setFormStatus(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '10px',
-                margin: '6px 0 14px',
-                boxSizing: 'border-box'
-              }}
+              style={inputStyle}
             >
-              <option value="lost">Lost</option>
-              <option value="found">Found</option>
-              <option value="returned">Returned</option>
+              <option value="lost" style={{ color: '#1e293b', background: '#ffffff' }}>
+                Lost
+              </option>
+              <option value="found" style={{ color: '#1e293b', background: '#ffffff' }}>
+                Found
+              </option>
+              <option value="returned" style={{ color: '#1e293b', background: '#ffffff' }}>
+                Returned
+              </option>
             </select>
 
-            <label>Description / Notes</label>
+            <label style={labelStyle}>Description / Notes</label>
             <textarea
               rows={3}
               value={formDescription}
               onChange={e => setFormDescription(e.target.value)}
               placeholder="Color, distinguishing marks, or custody location..."
-              style={{
-                width: '100%',
-                padding: '10px',
-                margin: '6px 0 14px',
-                boxSizing: 'border-box'
-              }}
+              style={inputStyle}
             />
 
             {actionError && <p className="error-message">{actionError}</p>}
@@ -840,6 +900,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                   setEditingItem(null)
                 }}
                 disabled={actionLoading}
+                style={secondaryButtonStyle}
               >
                 Cancel
               </button>
@@ -847,6 +908,15 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
               <button
                 onClick={editingItem ? handleSaveEdit : handleCreateItem}
                 disabled={actionLoading || !formItemName.trim()}
+                style={{
+                  background: '#1e3a8a',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '8px 14px',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontWeight: 600
+                }}
               >
                 {actionLoading ? 'Saving...' : editingItem ? 'Save Changes' : 'Add Item'}
               </button>
@@ -864,7 +934,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0, 0, 0, 0.5)',
+            background: 'rgba(15, 23, 42, 0.55)',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
@@ -875,15 +945,15 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              background: '#fff',
+              background: '#ffffff',
               padding: '25px',
               borderRadius: '12px',
               width: '100%',
               maxWidth: '440px',
-              color: '#333'
+              color: '#1e293b'
             }}
           >
-            <h2>Delete Item</h2>
+            <h2 style={{ marginTop: 0, color: '#0f172a' }}>Delete Item</h2>
             <p>Are you sure you want to delete this record?</p>
             <p>
               <strong>Item:</strong> {deletingItem.item_name}
@@ -902,7 +972,11 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                 marginTop: '20px'
               }}
             >
-              <button onClick={() => setDeletingItem(null)} disabled={actionLoading}>
+              <button
+                onClick={() => setDeletingItem(null)}
+                disabled={actionLoading}
+                style={secondaryButtonStyle}
+              >
                 Cancel
               </button>
 
@@ -911,11 +985,12 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                 disabled={actionLoading}
                 style={{
                   background: '#dc2626',
-                  color: '#fff',
+                  color: '#ffffff',
                   border: 'none',
-                  padding: '10px 15px',
-                  borderRadius: '5px',
-                  cursor: 'pointer'
+                  padding: '8px 14px',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontWeight: 600
                 }}
               >
                 {actionLoading ? 'Deleting...' : 'Confirm Delete'}
