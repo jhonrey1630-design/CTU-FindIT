@@ -1,7 +1,7 @@
-
 import { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
 import './AdminDashboard.css'
+import AdminItemsSection from '../components/admin/AdminItemsSection'
 
 type AdminDashboardProps = {
   onLogout: () => void
@@ -653,6 +653,12 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
           </section>
         )}
 
+        {/* LOST ITEMS */}
+        {activePage === 'Lost Items' && <AdminItemsSection kind="lost" />}
+
+        {/* FOUND ITEMS */}
+        {activePage === 'Found Items' && <AdminItemsSection kind="found" />}
+
         {/* USER DETAILS POPUP */}
         {selectedUser && (
           <div
@@ -883,7 +889,12 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
         )}
 
         {/* OTHER SECTIONS */}
-        {!['Dashboard', 'Manage Users'].includes(activePage) && (
+        {![
+          'Dashboard',
+          'Manage Users',
+          'Lost Items',
+          'Found Items'
+        ].includes(activePage) && (
           <section className="admin-content-card">
             <h2>{activePage}</h2>
             <p>This section will be developed next.</p>
