@@ -129,7 +129,7 @@ console.log("Dashboard error:", itemsError);
           <a href="#overview" className="nav-active">Home</a>
 
           <a href="#actions">Services</a>
-          <a href="#reports">All Reports</a>
+          <a href="#reports">Reports</a>
 
           <button type="button" className="nav-browse" onClick={onBrowseItems}>
             Browse Items ↗
@@ -256,7 +256,7 @@ console.log("Dashboard error:", itemsError);
             <span className="stat-icon purple-icon">▤</span>
             <div>
               <h3>{loading ? "..." : myItems.length}</h3>
-              <p>My Reports</p>
+              <p>Overall reports</p>
             </div>
           </div>
         </motion.section>
