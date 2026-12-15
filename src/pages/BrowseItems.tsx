@@ -31,6 +31,25 @@ function getTouchDistance(touches: React.TouchList) {
   return Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY)
 }
 
+function extractErrorMessage(err: unknown, fallback: string): string {
+  if (!err) return fallback
+  if (err instanceof Error && err.message) return err.message
+  if (typeof err === 'object') {
+    const record = err as { message?: unknown; details?: unknown; code?: unknown }
+    const msg = typeof record.message === 'string' && record.message.trim() ? record.message.trim() : ''
+    const details =
+      typeof record.details === 'string' && record.details.trim() ? record.details.trim() : ''
+    const code = typeof record.code === 'string' && record.code.trim() ? `[${record.code.trim()}] ` : ''
+    if (msg && details && !msg.includes(details)) {
+      return `${code}${msg} (${details})`
+    }
+    if (msg) {
+      return `${code}${msg}`
+    }
+  }
+  return fallback
+}
+
 function BrowseItems({ onBack }: BrowseItemsProps) {
   const [searchText, setSearchText] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All Categories')
@@ -323,11 +342,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
     } catch (err) {
       console.error('Submit claim error:', err)
 
-      setClaimMessage(
-        err instanceof Error
-          ? err.message
-          : 'Failed to submit claim.'
-      )
+      setClaimMessage(extractErrorMessage(err, 'Failed to submit claim.'))
     } finally {
       setClaimSubmitting(false)
     }
