@@ -17,8 +17,9 @@ type RecentItem = {
   created_at: string
 }
 
-type LostAnalytics = {
+type ItemAnalytics = {
   category: string | null
+  status: string
   date_lost_found: string
 }
 
@@ -43,6 +44,7 @@ type FeedbackItem = {
 
 function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboardProps) {
   const [activePage, setActivePage] = useState('Dashboard')
+  const [categoryMode, setCategoryMode] = useState<'lost' | 'found'>('lost')
 
   const [users, setUsers] = useState<UserProfile[]>([])
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null)
@@ -99,7 +101,7 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
     'Settings'
   ]
 
-  const [lostAnalytics, setLostAnalytics] = useState<LostAnalytics[]>([])
+  const [itemAnalytics, setItemAnalytics] = useState<ItemAnalytics[]>([])
 
   async function loadAdminProfile() {
     const { data: { user } } = await supabase.auth.getUser()
@@ -134,7 +136,7 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
         pendingClaimsResult,
         approvedClaimsResult,
         recentResult,
-        lostAnalyticsResult
+        itemAnalyticsResult
       ] = await Promise.all([
         supabase
           .from('profiles')
@@ -173,8 +175,8 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
 
         supabase
           .from('items')
-          .select('category, date_lost_found')
-          .eq('status', 'lost')
+          .select('category, status, date_lost_found')
+          .in('status', ['lost', 'found'])
       ])
 
       const results = [
@@ -185,7 +187,7 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
         pendingClaimsResult,
         approvedClaimsResult,
         recentResult,
-        lostAnalyticsResult
+        itemAnalyticsResult
       ]
 
       const failedResult = results.find(result => result.error)
@@ -201,7 +203,7 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
       })
 
       setRecentItems(recentResult.data ?? [])
-      setLostAnalytics(lostAnalyticsResult.data ?? [])
+      setItemAnalytics((itemAnalyticsResult.data ?? []) as ItemAnalytics[])
     } catch (err) {
       console.error('Dashboard loading error:', err)
       setError(
@@ -512,6 +514,8 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
     feedbackFilter === 'all' ? true : item.status === feedbackFilter
   )
 
+  const lostOnlyAnalytics = itemAnalytics.filter(item => item.status === 'lost')
+
   const dailyLostReports = Array.from({ length: 7 }, (_, index) => {
     const date = new Date()
     date.setHours(0, 0, 0, 0)
@@ -523,7 +527,7 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
       String(date.getDate()).padStart(2, '0')
     ].join('-')
 
-    const count = lostAnalytics.filter(item => {
+    const count = lostOnlyAnalytics.filter(item => {
       const reportedDate = new Date(item.date_lost_found)
 
       const reportedKey = [
@@ -553,21 +557,24 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
     'Others'
   ]
 
-  const totalCategorizedLost = lostAnalytics.length
+  const modeAnalytics = itemAnalytics.filter(item => item.status === categoryMode)
+  const totalModeReports = modeAnalytics.length
 
   const categoryCounts = standardCategories
     .map(category => {
-      const count = lostAnalytics.filter(
+      const count = modeAnalytics.filter(
         item => (item.category?.trim() || 'Others') === category
       ).length
       const share =
-        totalCategorizedLost > 0
-          ? Math.round((count / totalCategorizedLost) * 100)
+        totalModeReports > 0
+          ? Math.round((count / totalModeReports) * 100)
           : 0
 
       return { category, count, share }
     })
     .sort((a, b) => b.count - a.count)
+
+  const targetSectionPage = categoryMode === 'lost' ? 'Lost Items' : 'Found Items'
 
   return (
     <div className="admin-container">
@@ -777,7 +784,7 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
 
               </div>
 
-              {/* POPULAR CATEGORIES GRAPH */}
+              {/* CATEGORY BREAKDOWN GRAPH (LOST / FOUND TOGGLE) */}
               <div className="admin-content-card">
 
                 <div
@@ -790,28 +797,64 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
                   }}
                 >
                   <div>
-                    <h2>Lost Items by Category</h2>
+                    <h2>{categoryMode === 'lost' ? 'Lost Items by Category' : 'Found Items by Category'}</h2>
                     <p style={{ marginBottom: 0 }}>
-                      Distribution across all {totalCategorizedLost} lost item report{totalCategorizedLost === 1 ? '' : 's'}.
+                      Distribution across {totalModeReports} {categoryMode} item report{totalModeReports === 1 ? '' : 's'}.
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setActivePage('Lost Items')}
-                    style={{
-                      fontSize: '12px',
-                      padding: '6px 10px',
-                      borderRadius: '6px',
-                      border: '1px solid #cbd5e1',
-                      background: 'transparent',
-                      color: 'inherit',
-                      cursor: 'pointer',
-                      fontWeight: 600
-                    }}
-                  >
-                    View All →
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => setCategoryMode('lost')}
+                      style={{
+                        fontSize: '12px',
+                        padding: '6px 10px',
+                        borderRadius: '6px',
+                        border: '1px solid #cbd5e1',
+                        background: categoryMode === 'lost' ? '#173b57' : 'transparent',
+                        color: categoryMode === 'lost' ? '#ffffff' : 'inherit',
+                        cursor: 'pointer',
+                        fontWeight: 600
+                      }}
+                    >
+                      Lost
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setCategoryMode('found')}
+                      style={{
+                        fontSize: '12px',
+                        padding: '6px 10px',
+                        borderRadius: '6px',
+                        border: '1px solid #cbd5e1',
+                        background: categoryMode === 'found' ? '#173b57' : 'transparent',
+                        color: categoryMode === 'found' ? '#ffffff' : 'inherit',
+                        cursor: 'pointer',
+                        fontWeight: 600
+                      }}
+                    >
+                      Found
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setActivePage(targetSectionPage)}
+                      style={{
+                        fontSize: '12px',
+                        padding: '6px 10px',
+                        borderRadius: '6px',
+                        border: '1px solid #cbd5e1',
+                        background: 'transparent',
+                        color: 'inherit',
+                        cursor: 'pointer',
+                        fontWeight: 600
+                      }}
+                    >
+                      View All →
+                    </button>
+                  </div>
                 </div>
 
                 {loading ? (
@@ -827,8 +870,8 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
                         <div
                           className="category-item"
                           key={item.category}
-                          onClick={() => setActivePage('Lost Items')}
-                          title={`Click to view ${item.category} in Lost Items`}
+                          onClick={() => setActivePage(targetSectionPage)}
+                          title={`Click to view ${item.category} in ${targetSectionPage}`}
                           style={{
                             cursor: 'pointer',
                             opacity: item.count === 0 ? 0.65 : 1
