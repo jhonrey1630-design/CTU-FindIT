@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import './BrowseItems.css'
 
@@ -23,12 +23,21 @@ type LightboxImage = {
   title: string
 }
 
+const MIN_ZOOM = 0.5
+const MAX_ZOOM = 4.0
+
 function BrowseItems({ onBack }: BrowseItemsProps) {
   const [searchText, setSearchText] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All Categories')
   const [selectedItem, setSelectedItem] = useState<DisplayItem | null>(null)
   const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null)
   const [zoomScale, setZoomScale] = useState(1)
+  const [panOffset, setPanOffset] = useState({ x: 0, y: 0 })
+  const [isDragging, setIsDragging] = useState(false)
+
+  const lightboxOverlayRef = useRef<HTMLDivElement | null>(null)
+  const dragStartRef = useRef({ x: 0, y: 0 })
+  const didDragRef = useRef(false)
 
   const [items, setItems] = useState<DisplayItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -108,33 +117,101 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
     }
   }, [])
 
-  // Close lightbox first, then details modal on Escape key
+  // Keyboard shortcuts: Escape to close, +/- to zoom, 0 to reset
   useEffect(() => {
     if (!selectedItem && !lightboxImage) return
 
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         if (lightboxImage) {
-          setLightboxImage(null)
-          setZoomScale(1)
+          closeLightbox()
         } else if (selectedItem) {
           setSelectedItem(null)
+        }
+      } else if (lightboxImage) {
+        if (e.key === '+' || e.key === '=') {
+          applyZoom(zoomScale + 0.25)
+        } else if (e.key === '-') {
+          applyZoom(zoomScale - 0.25)
+        } else if (e.key === '0') {
+          resetZoom()
         }
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selectedItem, lightboxImage])
+  }, [selectedItem, lightboxImage, zoomScale])
+
+  // Non-passive mouse wheel listener for smooth manual zooming
+  useEffect(() => {
+    const overlay = lightboxOverlayRef.current
+    if (!lightboxImage || !overlay) return
+
+    function handleWheel(e: WheelEvent) {
+      e.preventDefault()
+      // Smooth proportional zoom based on scroll wheel delta
+      const delta = -e.deltaY * 0.0015
+      setZoomScale((prev) => {
+        const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, +(prev + delta).toFixed(2)))
+        if (next <= 1) {
+          setPanOffset({ x: 0, y: 0 })
+        }
+        return next
+      })
+    }
+
+    overlay.addEventListener('wheel', handleWheel, { passive: false })
+    return () => overlay.removeEventListener('wheel', handleWheel)
+  }, [lightboxImage])
+
+  function applyZoom(target: number) {
+    const clamped = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, +target.toFixed(2)))
+    setZoomScale(clamped)
+    if (clamped <= 1) {
+      setPanOffset({ x: 0, y: 0 })
+    }
+  }
+
+  function resetZoom() {
+    setZoomScale(1)
+    setPanOffset({ x: 0, y: 0 })
+  }
 
   function openLightbox(url: string, title: string) {
-    setZoomScale(1)
+    resetZoom()
     setLightboxImage({ url, title })
   }
 
   function closeLightbox() {
     setLightboxImage(null)
-    setZoomScale(1)
+    resetZoom()
+    setIsDragging(false)
+  }
+
+  // Click-and-drag panning handlers when zoomed in
+  function handleMouseDown(e: React.MouseEvent) {
+    if (zoomScale <= 1) return
+    e.preventDefault()
+    setIsDragging(true)
+    didDragRef.current = false
+    dragStartRef.current = {
+      x: e.clientX - panOffset.x,
+      y: e.clientY - panOffset.y,
+    }
+  }
+
+  function handleMouseMove(e: React.MouseEvent) {
+    if (!isDragging) return
+    didDragRef.current = true
+    setPanOffset({
+      x: e.clientX - dragStartRef.current.x,
+      y: e.clientY - dragStartRef.current.y,
+    })
+  }
+
+  function handleMouseUp() {
+    setIsDragging(false)
   }
 
   // OPEN ITEM DETAILS
@@ -570,36 +647,44 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
           </div>
         )}
 
-        {/* FULL-SCREEN IMAGE LIGHTBOX ZOOM OVERLAY */}
+        {/* FULL-SCREEN INTERACTIVE IMAGE LIGHTBOX (SCROLL WHEEL ZOOM + DRAG PAN) */}
         {lightboxImage && (
           <div
+            ref={lightboxOverlayRef}
             onClick={closeLightbox}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(0, 0, 0, 0.88)',
+              background: 'rgba(0, 0, 0, 0.9)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center',
               alignItems: 'center',
               padding: '20px',
               zIndex: 1200,
+              userSelect: 'none',
             }}
           >
             {/* TOP CONTROLS BAR */}
             <div
               onClick={(e) => e.stopPropagation()}
               style={{
+                position: 'relative',
+                zIndex: 2,
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
-                background: 'rgba(30, 41, 59, 0.92)',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
+                gap: '8px',
+                background: 'rgba(30, 41, 59, 0.94)',
+                border: '1px solid rgba(255, 255, 255, 0.16)',
                 padding: '8px 14px',
                 borderRadius: '999px',
-                marginBottom: '14px',
+                marginBottom: '12px',
                 color: '#f8fafc',
                 fontSize: '13px',
+                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
               }}
             >
               <strong style={{ marginRight: '6px' }}>
@@ -608,48 +693,51 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
 
               <button
                 type="button"
-                onClick={() => setZoomScale((z) => Math.max(1, +(z - 0.5).toFixed(1)))}
-                disabled={zoomScale <= 1}
+                onClick={() => applyZoom(zoomScale - 0.25)}
+                disabled={zoomScale <= MIN_ZOOM}
+                title="Zoom Out (-)"
                 style={{
                   background: '#334155',
                   color: '#fff',
                   border: 'none',
                   borderRadius: '6px',
                   padding: '4px 10px',
-                  cursor: zoomScale <= 1 ? 'not-allowed' : 'pointer',
-                  opacity: zoomScale <= 1 ? 0.5 : 1,
+                  cursor: zoomScale <= MIN_ZOOM ? 'not-allowed' : 'pointer',
+                  opacity: zoomScale <= MIN_ZOOM ? 0.45 : 1,
                   fontWeight: 700,
                 }}
               >
                 −
               </button>
 
-              <span style={{ minWidth: '44px', textAlign: 'center', fontWeight: 600 }}>
+              <span style={{ minWidth: '48px', textAlign: 'center', fontWeight: 600 }}>
                 {Math.round(zoomScale * 100)}%
               </span>
 
               <button
                 type="button"
-                onClick={() => setZoomScale((z) => Math.min(3, +(z + 0.5).toFixed(1)))}
-                disabled={zoomScale >= 3}
+                onClick={() => applyZoom(zoomScale + 0.25)}
+                disabled={zoomScale >= MAX_ZOOM}
+                title="Zoom In (+)"
                 style={{
                   background: '#334155',
                   color: '#fff',
                   border: 'none',
                   borderRadius: '6px',
                   padding: '4px 10px',
-                  cursor: zoomScale >= 3 ? 'not-allowed' : 'pointer',
-                  opacity: zoomScale >= 3 ? 0.5 : 1,
+                  cursor: zoomScale >= MAX_ZOOM ? 'not-allowed' : 'pointer',
+                  opacity: zoomScale >= MAX_ZOOM ? 0.45 : 1,
                   fontWeight: 700,
                 }}
               >
                 +
               </button>
 
-              {zoomScale > 1 && (
+              {zoomScale !== 1 && (
                 <button
                   type="button"
-                  onClick={() => setZoomScale(1)}
+                  onClick={resetZoom}
+                  title="Reset to 100% (0)"
                   style={{
                     background: '#475569',
                     color: '#fff',
@@ -658,6 +746,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
                     padding: '4px 10px',
                     cursor: 'pointer',
                     fontSize: '12px',
+                    fontWeight: 600,
                   }}
                 >
                   Reset
@@ -668,6 +757,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
                 type="button"
                 onClick={closeLightbox}
                 aria-label="Close image zoom"
+                title="Close (Esc)"
                 style={{
                   background: '#dc2626',
                   color: '#fff',
@@ -683,13 +773,13 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
               </button>
             </div>
 
-            {/* ZOOMABLE FULL IMAGE */}
+            {/* ZOOMABLE & DRAGGABLE IMAGE STAGE */}
             <div
               onClick={(e) => e.stopPropagation()}
               style={{
-                maxWidth: '92vw',
-                maxHeight: '80vh',
-                overflow: 'auto',
+                width: '92vw',
+                height: '78vh',
+                overflow: 'hidden',
                 display: 'flex',
                 justifyContent: 'center',
                 alignItems: 'center',
@@ -699,21 +789,49 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
               <img
                 src={lightboxImage.url}
                 alt={lightboxImage.title}
-                onClick={() => setZoomScale((z) => (z === 1 ? 2 : 1))}
-                title="Click image to toggle 200% zoom"
+                draggable={false}
+                onMouseDown={handleMouseDown}
+                onClick={() => {
+                  if (didDragRef.current) {
+                    didDragRef.current = false
+                    return
+                  }
+                  if (zoomScale === 1) {
+                    applyZoom(2)
+                  } else {
+                    resetZoom()
+                  }
+                }}
                 style={{
-                  maxWidth: zoomScale === 1 ? '88vw' : 'none',
-                  maxHeight: zoomScale === 1 ? '78vh' : 'none',
-                  width: zoomScale > 1 ? `${zoomScale * 600}px` : 'auto',
-                  height: 'auto',
+                  maxWidth: '88vw',
+                  maxHeight: '76vh',
                   objectFit: 'contain',
                   borderRadius: '10px',
-                  cursor: zoomScale === 1 ? 'zoom-in' : 'zoom-out',
-                  transition: 'width 0.2s ease',
+                  transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${zoomScale})`,
+                  transformOrigin: 'center center',
+                  transition: isDragging ? 'none' : 'transform 0.12s ease-out',
+                  cursor:
+                    zoomScale > 1
+                      ? isDragging
+                        ? 'grabbing'
+                        : 'grab'
+                      : 'zoom-in',
                   display: 'block',
                 }}
               />
             </div>
+
+            {/* HELPER HINT */}
+            <span
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                marginTop: '10px',
+                color: '#94a3b8',
+                fontSize: '12px',
+              }}
+            >
+              Scroll mouse wheel to zoom (50%–400%) • Drag to move when zoomed • Click to toggle 200%
+            </span>
           </div>
         )}
 
