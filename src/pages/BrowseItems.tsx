@@ -26,6 +26,11 @@ type LightboxImage = {
 const MIN_ZOOM = 0.5
 const MAX_ZOOM = 4.0
 
+function getTouchDistance(touches: React.TouchList) {
+  const [a, b] = [touches[0], touches[1]]
+  return Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY)
+}
+
 function BrowseItems({ onBack }: BrowseItemsProps) {
   const [searchText, setSearchText] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All Categories')
@@ -38,6 +43,8 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
   const lightboxOverlayRef = useRef<HTMLDivElement | null>(null)
   const dragStartRef = useRef({ x: 0, y: 0 })
   const didDragRef = useRef(false)
+  const pinchStartDistRef = useRef<number | null>(null)
+  const pinchStartZoomRef = useRef<number>(1)
 
   const [items, setItems] = useState<DisplayItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -150,7 +157,6 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
 
     function handleWheel(e: WheelEvent) {
       e.preventDefault()
-      // Smooth proportional zoom based on scroll wheel delta
       const delta = -e.deltaY * 0.0015
       setZoomScale((prev) => {
         const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, +(prev + delta).toFixed(2)))
@@ -187,9 +193,10 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
     setLightboxImage(null)
     resetZoom()
     setIsDragging(false)
+    pinchStartDistRef.current = null
   }
 
-  // Click-and-drag panning handlers when zoomed in
+  // Click-and-drag panning handlers when zoomed in (desktop)
   function handleMouseDown(e: React.MouseEvent) {
     if (zoomScale <= 1) return
     e.preventDefault()
@@ -211,6 +218,43 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
   }
 
   function handleMouseUp() {
+    setIsDragging(false)
+  }
+
+  // Touch pinch-to-zoom & drag panning handlers (mobile / tablet)
+  function handleTouchStart(e: React.TouchEvent) {
+    if (e.touches.length === 2) {
+      setIsDragging(false)
+      pinchStartDistRef.current = getTouchDistance(e.touches)
+      pinchStartZoomRef.current = zoomScale
+    } else if (e.touches.length === 1 && zoomScale > 1) {
+      setIsDragging(true)
+      didDragRef.current = false
+      dragStartRef.current = {
+        x: e.touches[0].clientX - panOffset.x,
+        y: e.touches[0].clientY - panOffset.y,
+      }
+    }
+  }
+
+  function handleTouchMove(e: React.TouchEvent) {
+    if (e.touches.length === 2 && pinchStartDistRef.current) {
+      e.preventDefault()
+      const currentDist = getTouchDistance(e.touches)
+      const ratio = currentDist / pinchStartDistRef.current
+      applyZoom(pinchStartZoomRef.current * ratio)
+    } else if (e.touches.length === 1 && isDragging && zoomScale > 1) {
+      e.preventDefault()
+      didDragRef.current = true
+      setPanOffset({
+        x: e.touches[0].clientX - dragStartRef.current.x,
+        y: e.touches[0].clientY - dragStartRef.current.y,
+      })
+    }
+  }
+
+  function handleTouchEnd() {
+    pinchStartDistRef.current = null
     setIsDragging(false)
   }
 
@@ -441,7 +485,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
               display: 'flex',
               justifyContent: 'center',
               alignItems: 'center',
-              padding: '20px',
+              padding: '16px',
               zIndex: 1000,
               overflowY: 'auto',
             }}
@@ -452,7 +496,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
               style={{
                 width: '100%',
                 maxWidth: '560px',
-                maxHeight: '90vh',
+                maxHeight: '90dvh',
                 overflowY: 'auto',
                 margin: 0,
               }}
@@ -552,7 +596,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
                   <div
                     style={{
                       marginTop: '20px',
-                      padding: '20px',
+                      padding: '18px',
                       border: '1px solid #475569',
                       borderRadius: '10px'
                     }}
@@ -647,7 +691,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
           </div>
         )}
 
-        {/* FULL-SCREEN INTERACTIVE IMAGE LIGHTBOX (SCROLL WHEEL ZOOM + DRAG PAN) */}
+        {/* FULL-SCREEN INTERACTIVE IMAGE LIGHTBOX (WHEEL + PINCH ZOOM + DRAG PAN) */}
         {lightboxImage && (
           <div
             ref={lightboxOverlayRef}
@@ -655,17 +699,21 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
             onMouseLeave={handleMouseUp}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(0, 0, 0, 0.9)',
+              background: 'rgba(0, 0, 0, 0.92)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center',
               alignItems: 'center',
-              padding: '20px',
+              padding: '16px',
               zIndex: 1200,
               userSelect: 'none',
+              touchAction: zoomScale > 1 ? 'none' : 'pan-y',
             }}
           >
             {/* TOP CONTROLS BAR */}
@@ -675,19 +723,22 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
                 position: 'relative',
                 zIndex: 2,
                 display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
                 alignItems: 'center',
                 gap: '8px',
                 background: 'rgba(30, 41, 59, 0.94)',
                 border: '1px solid rgba(255, 255, 255, 0.16)',
                 padding: '8px 14px',
-                borderRadius: '999px',
+                borderRadius: '24px',
                 marginBottom: '12px',
+                maxWidth: '94vw',
                 color: '#f8fafc',
                 fontSize: '13px',
                 boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
               }}
             >
-              <strong style={{ marginRight: '6px' }}>
+              <strong style={{ marginRight: '4px' }}>
                 {lightboxImage.title}
               </strong>
 
@@ -766,7 +817,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
                   padding: '4px 10px',
                   cursor: 'pointer',
                   fontWeight: 700,
-                  marginLeft: '4px',
+                  marginLeft: '2px',
                 }}
               >
                 ✕
@@ -778,7 +829,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
               onClick={(e) => e.stopPropagation()}
               style={{
                 width: '92vw',
-                height: '78vh',
+                height: '74dvh',
                 overflow: 'hidden',
                 display: 'flex',
                 justifyContent: 'center',
@@ -804,7 +855,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
                 }}
                 style={{
                   maxWidth: '88vw',
-                  maxHeight: '76vh',
+                  maxHeight: '72dvh',
                   objectFit: 'contain',
                   borderRadius: '10px',
                   transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${zoomScale})`,
@@ -828,9 +879,11 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
                 marginTop: '10px',
                 color: '#94a3b8',
                 fontSize: '12px',
+                textAlign: 'center',
+                maxWidth: '92vw',
               }}
             >
-              Scroll mouse wheel to zoom (50%–400%) • Drag to move when zoomed • Click to toggle 200%
+              Scroll wheel or pinch to zoom (50%–400%) • Drag to move when zoomed • Click to toggle 200%
             </span>
           </div>
         )}

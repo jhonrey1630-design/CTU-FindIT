@@ -12,6 +12,7 @@ function App() {
   const [page, setPage] = useState("home");
   const [loading, setLoading] = useState(true);
   const [userRole, setUserRole] = useState<string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const activeUserIdRef = useRef<string | null>(null);
 
   // Check the logged-in user's role
@@ -129,6 +130,7 @@ function App() {
 
   const themeToggle = (
     <button
+      type="button"
       className="theme-toggle"
       onClick={() => setDarkMode(!darkMode)}
       title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
@@ -268,7 +270,20 @@ function App() {
 
   // Loading screen
   if (loading) {
-    return <p>Loading your session...</p>;
+    return (
+      <div
+        style={{
+          minHeight: "100dvh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: "15px",
+          fontWeight: 500,
+        }}
+      >
+        Loading your session...
+      </div>
+    );
   }
 
   // Account role error
@@ -535,19 +550,49 @@ function App() {
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "12px",
+            gap: "10px",
           }}
         >
           <button
             type="button"
             className="login-btn"
-            onClick={() => setPage("login")}
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setPage("login");
+            }}
           >
             Login
           </button>
           {themeToggle}
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+          >
+            {mobileMenuOpen ? "✕" : "☰"}
+          </button>
         </div>
       </nav>
+
+      {/* MOBILE DROPDOWN MENU */}
+      {mobileMenuOpen && (
+        <div className="mobile-nav-drawer">
+          <a href="#home" onClick={() => setMobileMenuOpen(false)}>
+            Home
+          </a>
+          <a href="#features" onClick={() => setMobileMenuOpen(false)}>
+            Features
+          </a>
+          <a href="#about" onClick={() => setMobileMenuOpen(false)}>
+            About
+          </a>
+          <a href="#contact" onClick={() => setMobileMenuOpen(false)}>
+            Contact
+          </a>
+        </div>
+      )}
 
       <section className="hero" id="home">
         <div className="hero-content">
