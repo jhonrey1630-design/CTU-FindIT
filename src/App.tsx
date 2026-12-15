@@ -148,6 +148,7 @@ function App() {
   const [lostMessage, setLostMessage] = useState("");
   const [lostError, setLostError] = useState("");
   const [isSubmittingLost, setIsSubmittingLost] = useState(false);
+  const lostFileInputRef = useRef<HTMLInputElement | null>(null);
 
   function handleLostImageChange(
     e: React.ChangeEvent<HTMLInputElement>
@@ -179,6 +180,10 @@ function App() {
 
     setLostImage(null);
     setLostImagePreview("");
+
+    if (lostFileInputRef.current) {
+      lostFileInputRef.current.value = "";
+    }
   }
 
   async function handleLostSubmit(
@@ -416,13 +421,23 @@ function App() {
             </label>
 
             <input
+              ref={lostFileInputRef}
               type="file"
               accept="image/*"
               onChange={handleLostImageChange}
             />
 
             {lostImagePreview && (
-              <div style={{ marginTop: "12px" }}>
+              <div
+                style={{
+                  marginTop: "14px",
+                  marginBottom: "18px",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "flex-start",
+                  gap: "12px",
+                }}
+              >
                 <img
                   src={lostImagePreview}
                   alt="Lost item preview"
@@ -434,15 +449,34 @@ function App() {
                     objectFit: "cover",
                     borderRadius: "10px",
                     display: "block",
+                    border: "1px solid rgba(148, 163, 184, 0.35)",
                   }}
                 />
 
                 <button
                   type="button"
                   onClick={removeLostImage}
-                  style={{ marginTop: "10px" }}
+                  style={{
+                    backgroundColor: darkMode
+                      ? "rgba(239, 68, 68, 0.14)"
+                      : "#fef2f2",
+                    color: darkMode ? "#f87171" : "#dc2626",
+                    border: darkMode
+                      ? "1px solid rgba(248, 113, 113, 0.4)"
+                      : "1px solid #fecaca",
+                    padding: "9px 16px",
+                    borderRadius: "8px",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                    letterSpacing: "0.01em",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    transition: "all 0.2s ease",
+                  }}
                 >
-                  Remove Image
+                  ✕ Remove Image
                 </button>
               </div>
             )}
