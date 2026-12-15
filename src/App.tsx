@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
@@ -12,6 +12,7 @@ function App() {
   const [page, setPage] = useState("home");
   const [loading, setLoading] = useState(true);
   const [userRole, setUserRole] = useState<string | null>(null);
+  const activeUserIdRef = useRef<string | null>(null);
 
   // Check the logged-in user's role
   async function checkUserRole(userId: string) {
@@ -61,8 +62,10 @@ function App() {
       if (!mounted) return;
 
       if (data.session) {
+        activeUserIdRef.current = data.session.user.id;
         await checkUserRole(data.session.user.id);
       } else {
+        activeUserIdRef.current = null;
         setPage("home");
       }
 
@@ -77,6 +80,12 @@ function App() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_IN" && session) {
+        // Ignore tab-focus token refreshes for the already signed-in user
+        if (activeUserIdRef.current === session.user.id) {
+          return;
+        }
+
+        activeUserIdRef.current = session.user.id;
         setLoading(true);
 
         // Run the database query outside the auth callback.
@@ -90,6 +99,7 @@ function App() {
       }
 
       if (event === "SIGNED_OUT") {
+        activeUserIdRef.current = null;
         setUserRole(null);
         setPage("home");
         setLoading(false);
@@ -417,20 +427,20 @@ function App() {
                   src={lostImagePreview}
                   alt="Lost item preview"
                   style={{
-                    width: "200px",
-                    height: "200px",
-                    objectFit: "contain",
-                    backgroundColor: "#f5f5f5",
-                    borderRadius: "8px",
+                    width: "100%",
+                    maxWidth: "320px",
+                    height: "auto",
+                    maxHeight: "260px",
+                    objectFit: "cover",
+                    borderRadius: "10px",
+                    display: "block",
                   }}
                 />
-
-                <br />
 
                 <button
                   type="button"
                   onClick={removeLostImage}
-                  style={{ marginTop: "8px" }}
+                  style={{ marginTop: "10px" }}
                 >
                   Remove Image
                 </button>
