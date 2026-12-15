@@ -1,0 +1,261 @@
+
+.admin-claims-section {
+  width: 100%;
+}
+
+.claims-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.claims-heading h2 {
+  margin: 0 0 6px;
+}
+
+.claims-heading p {
+  color: #777;
+  margin: 0;
+}
+
+.claims-refresh-btn,
+.claim-approve-btn,
+.claim-reject-btn {
+  border: none;
+  padding: 10px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.claims-refresh-btn {
+  background: #eee;
+  color: #333;
+}
+
+.claims-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.claims-summary-card {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.claims-summary-card span {
+  display: block;
+  color: #777;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.claims-summary-card strong {
+  font-size: 25px;
+}
+
+.claims-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.claims-filter select {
+  padding: 9px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.claims-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.claim-card {
+  background: white;
+  border-radius: 10px;
+  padding: 22px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.claim-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.claim-card-header h3 {
+  margin: 0 0 6px;
+}
+
+.claim-card-header small {
+  color: #777;
+}
+
+.claim-status {
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.claim-status.pending {
+  background: #fff1cc;
+  color: #956400;
+}
+
+.claim-status.approved {
+  background: #d9f5e2;
+  color: #18743a;
+}
+
+.claim-status.rejected {
+  background: #ffe0e0;
+  color: #b32626;
+}
+
+.claim-details-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+}
+
+.claim-details-grid h4,
+.claim-submitted-details h4 {
+  margin-bottom: 10px;
+}
+
+.claim-details-grid p {
+  margin: 8px 0;
+  color: #555;
+  overflow-wrap: anywhere;
+}
+
+.claim-item-image {
+  margin-top: 15px;
+}
+
+.claim-item-image img {
+  max-width: 220px;
+  max-height: 180px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.claim-submitted-details {
+  margin-top: 20px;
+  padding: 15px;
+  background: #f8f8f8;
+  border-radius: 8px;
+}
+
+.claim-submitted-details p {
+  margin-bottom: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.claim-admin-notes {
+  margin-top: 18px;
+}
+
+.claim-admin-notes label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.claim-admin-notes textarea {
+  width: 100%;
+  min-height: 85px;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  resize: vertical;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.claim-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.claim-approve-btn {
+  background: #198754;
+  color: white;
+}
+
+.claim-reject-btn {
+  background: #dc3545;
+  color: white;
+}
+
+.claim-approve-btn:disabled,
+.claim-reject-btn:disabled,
+.claims-refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.claim-reviewed {
+  margin-top: 15px;
+  color: #777;
+  font-size: 13px;
+}
+
+.claims-empty {
+  padding: 30px;
+  text-align: center;
+  color: #777;
+}
+
+.claims-error {
+  color: #b32626;
+  background: #ffe0e0;
+  padding: 12px;
+  border-radius: 6px;
+}
+
+.claims-success {
+  color: #18743a;
+  background: #d9f5e2;
+  padding: 12px;
+  border-radius: 6px;
+}
+
+@media (max-width: 768px) {
+  .claims-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .claim-details-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .claims-heading {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .claims-summary {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .claim-card {
+    padding: 15px;
+  }
+}
