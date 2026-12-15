@@ -18,10 +18,17 @@ type DisplayItem = {
   imageUrl?: string
 }
 
+type LightboxImage = {
+  url: string
+  title: string
+}
+
 function BrowseItems({ onBack }: BrowseItemsProps) {
   const [searchText, setSearchText] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All Categories')
   const [selectedItem, setSelectedItem] = useState<DisplayItem | null>(null)
+  const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null)
+  const [zoomScale, setZoomScale] = useState(1)
 
   const [items, setItems] = useState<DisplayItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -101,19 +108,34 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
     }
   }, [])
 
-  // Close modal with Escape key
+  // Close lightbox first, then details modal on Escape key
   useEffect(() => {
-    if (!selectedItem) return
+    if (!selectedItem && !lightboxImage) return
 
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        setSelectedItem(null)
+        if (lightboxImage) {
+          setLightboxImage(null)
+          setZoomScale(1)
+        } else if (selectedItem) {
+          setSelectedItem(null)
+        }
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selectedItem])
+  }, [selectedItem, lightboxImage])
+
+  function openLightbox(url: string, title: string) {
+    setZoomScale(1)
+    setLightboxImage({ url, title })
+  }
+
+  function closeLightbox() {
+    setLightboxImage(null)
+    setZoomScale(1)
+  }
 
   // OPEN ITEM DETAILS
   function openItemDetails(item: DisplayItem) {
@@ -280,7 +302,18 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
                   {item.type}
                 </span>
 
-                <div className="item-image-container">
+                <div
+                  className="item-image-container"
+                  onClick={() => {
+                    if (item.imageUrl) {
+                      openLightbox(item.imageUrl, item.name)
+                    }
+                  }}
+                  title={item.imageUrl ? 'Click to view full image' : undefined}
+                  style={{
+                    cursor: item.imageUrl ? 'zoom-in' : 'default',
+                  }}
+                >
                   {item.imageUrl ? (
                     <img
                       src={item.imageUrl}
@@ -377,17 +410,43 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
               </div>
 
               {selectedItem.imageUrl && (
-                <img
-                  src={selectedItem.imageUrl}
-                  alt={selectedItem.name}
-                  style={{
-                    width: '100%',
-                    maxHeight: '240px',
-                    objectFit: 'cover',
-                    borderRadius: '10px',
-                    marginBottom: '12px',
-                  }}
-                />
+                <div style={{ position: 'relative', marginBottom: '12px' }}>
+                  <img
+                    src={selectedItem.imageUrl}
+                    alt={selectedItem.name}
+                    onClick={() =>
+                      openLightbox(selectedItem.imageUrl!, selectedItem.name)
+                    }
+                    title="Click to enlarge image"
+                    style={{
+                      width: '100%',
+                      maxHeight: '240px',
+                      objectFit: 'cover',
+                      borderRadius: '10px',
+                      cursor: 'zoom-in',
+                      display: 'block',
+                    }}
+                  />
+                  <span
+                    onClick={() =>
+                      openLightbox(selectedItem.imageUrl!, selectedItem.name)
+                    }
+                    style={{
+                      position: 'absolute',
+                      bottom: '10px',
+                      right: '10px',
+                      background: 'rgba(15, 23, 42, 0.78)',
+                      color: '#f8fafc',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      padding: '4px 10px',
+                      borderRadius: '6px',
+                      cursor: 'zoom-in',
+                    }}
+                  >
+                    🔍 Click to Zoom
+                  </span>
+                </div>
               )}
 
               <p className="item-category">
@@ -508,6 +567,153 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
               </button>
 
             </section>
+          </div>
+        )}
+
+        {/* FULL-SCREEN IMAGE LIGHTBOX ZOOM OVERLAY */}
+        {lightboxImage && (
+          <div
+            onClick={closeLightbox}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(0, 0, 0, 0.88)',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems: 'center',
+              padding: '20px',
+              zIndex: 1200,
+            }}
+          >
+            {/* TOP CONTROLS BAR */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                background: 'rgba(30, 41, 59, 0.92)',
+                border: '1px solid rgba(255, 255, 255, 0.15)',
+                padding: '8px 14px',
+                borderRadius: '999px',
+                marginBottom: '14px',
+                color: '#f8fafc',
+                fontSize: '13px',
+              }}
+            >
+              <strong style={{ marginRight: '6px' }}>
+                {lightboxImage.title}
+              </strong>
+
+              <button
+                type="button"
+                onClick={() => setZoomScale((z) => Math.max(1, +(z - 0.5).toFixed(1)))}
+                disabled={zoomScale <= 1}
+                style={{
+                  background: '#334155',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '6px',
+                  padding: '4px 10px',
+                  cursor: zoomScale <= 1 ? 'not-allowed' : 'pointer',
+                  opacity: zoomScale <= 1 ? 0.5 : 1,
+                  fontWeight: 700,
+                }}
+              >
+                −
+              </button>
+
+              <span style={{ minWidth: '44px', textAlign: 'center', fontWeight: 600 }}>
+                {Math.round(zoomScale * 100)}%
+              </span>
+
+              <button
+                type="button"
+                onClick={() => setZoomScale((z) => Math.min(3, +(z + 0.5).toFixed(1)))}
+                disabled={zoomScale >= 3}
+                style={{
+                  background: '#334155',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '6px',
+                  padding: '4px 10px',
+                  cursor: zoomScale >= 3 ? 'not-allowed' : 'pointer',
+                  opacity: zoomScale >= 3 ? 0.5 : 1,
+                  fontWeight: 700,
+                }}
+              >
+                +
+              </button>
+
+              {zoomScale > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setZoomScale(1)}
+                  style={{
+                    background: '#475569',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: '6px',
+                    padding: '4px 10px',
+                    cursor: 'pointer',
+                    fontSize: '12px',
+                  }}
+                >
+                  Reset
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={closeLightbox}
+                aria-label="Close image zoom"
+                style={{
+                  background: '#dc2626',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '6px',
+                  padding: '4px 10px',
+                  cursor: 'pointer',
+                  fontWeight: 700,
+                  marginLeft: '4px',
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* ZOOMABLE FULL IMAGE */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                maxWidth: '92vw',
+                maxHeight: '80vh',
+                overflow: 'auto',
+                display: 'flex',
+                justifyContent: 'center',
+                alignItems: 'center',
+                borderRadius: '12px',
+              }}
+            >
+              <img
+                src={lightboxImage.url}
+                alt={lightboxImage.title}
+                onClick={() => setZoomScale((z) => (z === 1 ? 2 : 1))}
+                title="Click image to toggle 200% zoom"
+                style={{
+                  maxWidth: zoomScale === 1 ? '88vw' : 'none',
+                  maxHeight: zoomScale === 1 ? '78vh' : 'none',
+                  width: zoomScale > 1 ? `${zoomScale * 600}px` : 'auto',
+                  height: 'auto',
+                  objectFit: 'contain',
+                  borderRadius: '10px',
+                  cursor: zoomScale === 1 ? 'zoom-in' : 'zoom-out',
+                  transition: 'width 0.2s ease',
+                  display: 'block',
+                }}
+              />
+            </div>
           </div>
         )}
 
