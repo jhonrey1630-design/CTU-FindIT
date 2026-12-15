@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { supabase } from "../lib/supabase";
@@ -44,6 +43,16 @@ function Dashboard({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Student Feedback state
+  const [fbCategory, setFbCategory] = useState("Suggestion");
+  const [fbRating, setFbRating] = useState(5);
+  const [fbMessage, setFbMessage] = useState("");
+  const [fbSubmitting, setFbSubmitting] = useState(false);
+  const [fbStatus, setFbStatus] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
   useEffect(() => {
     async function loadDashboard() {
       setLoading(true);
@@ -71,9 +80,6 @@ function Dashboard({
         .select("*")
         .order("created_at", { ascending: false });
 
-        console.log("Dashboard reports:", data);
-console.log("Dashboard error:", itemsError);
-
       if (itemsError) {
         console.error("Error loading reports:", itemsError.message);
         setError("Unable to load reports. Please try again.");
@@ -95,7 +101,6 @@ console.log("Dashboard error:", itemsError);
     (item) => item.status === "found"
   ).length;
 
-  // Match the report's user_id with the logged-in user's UUID.
   const myItems = allItems;
 
   const recentItems = myItems.slice(0, 3);
@@ -109,6 +114,43 @@ console.log("Dashboard error:", itemsError);
     }
 
     onLogout();
+  }
+
+  async function handleFeedbackSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!fbMessage.trim()) return;
+
+    setFbSubmitting(true);
+    setFbStatus(null);
+
+    try {
+      const { error: insertError } = await supabase.from("feedback").insert({
+        user_id: currentUser?.id ?? null,
+        sender_name: currentUser?.fullName || "Student",
+        sender_email: currentUser?.email || "No email",
+        category: fbCategory,
+        rating: fbRating,
+        message: fbMessage.trim(),
+        status: "new",
+      });
+
+      if (insertError) throw insertError;
+
+      setFbMessage("");
+      setFbRating(5);
+      setFbCategory("Suggestion");
+      setFbStatus({
+        type: "success",
+        text: "Thank you! Your feedback has been sent to the CTU FindIT admins.",
+      });
+    } catch (err) {
+      setFbStatus({
+        type: "error",
+        text: err instanceof Error ? err.message : "Failed to submit feedback.",
+      });
+    } finally {
+      setFbSubmitting(false);
+    }
   }
 
   return (
@@ -127,9 +169,9 @@ console.log("Dashboard error:", itemsError);
 
         <div className="nav-links">
           <a href="#overview" className="nav-active">Home</a>
-
           <a href="#actions">Services</a>
-          <a href="#reports">Reports</a>
+          <a href="#reports">My Reports</a>
+          <a href="#feedback">Feedback</a>
 
           <button type="button" className="nav-browse" onClick={onBrowseItems}>
             Browse Items ↗
@@ -143,7 +185,6 @@ console.log("Dashboard error:", itemsError);
           >
             {darkMode ? "☀️" : "🌙"}
           </button>
-          
 
           <button type="button" className="logout-btn" onClick={handleLogout}>
             Logout
@@ -256,7 +297,7 @@ console.log("Dashboard error:", itemsError);
             <span className="stat-icon purple-icon">▤</span>
             <div>
               <h3>{loading ? "..." : myItems.length}</h3>
-              <p>Overall reports</p>
+              <p>My Reports</p>
             </div>
           </div>
         </motion.section>
@@ -369,6 +410,115 @@ console.log("Dashboard error:", itemsError);
             </div>
           )}
         </motion.section>
+
+        {/* Student Feedback Section */}
+        <section className="recent-reports" id="feedback">
+          <div className="section-heading">
+            <div>
+              <span className="section-label">HELP US IMPROVE</span>
+              <h2>Send Feedback</h2>
+            </div>
+            <p>Report a bug, suggest a feature, or share your experience with CTU FindIT.</p>
+          </div>
+
+          <form
+            onSubmit={handleFeedbackSubmit}
+            className="browse-item-card"
+            style={{
+              maxWidth: "700px",
+              margin: "0 auto",
+              display: "flex",
+              flexDirection: "column",
+              gap: "14px",
+            }}
+          >
+            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
+              <div style={{ flex: 1, minWidth: "180px" }}>
+                <label style={{ display: "block", fontWeight: 600, marginBottom: "6px" }}>
+                  Category
+                </label>
+                <select
+                  value={fbCategory}
+                  onChange={(e) => setFbCategory(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "10px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                  }}
+                >
+                  <option value="Suggestion">Feature Suggestion</option>
+                  <option value="Bug Report">Bug Report</option>
+                  <option value="Claim Experience">Claim / Return Experience</option>
+                  <option value="General">General Feedback</option>
+                </select>
+              </div>
+
+              <div style={{ flex: 1, minWidth: "180px" }}>
+                <label style={{ display: "block", fontWeight: 600, marginBottom: "6px" }}>
+                  Rating
+                </label>
+                <select
+                  value={fbRating}
+                  onChange={(e) => setFbRating(Number(e.target.value))}
+                  style={{
+                    width: "100%",
+                    padding: "10px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                  }}
+                >
+                  <option value={5}>★★★★★ (5 - Excellent)</option>
+                  <option value={4}>★★★★☆ (4 - Good)</option>
+                  <option value={3}>★★★☆☆ (3 - Okay)</option>
+                  <option value={2}>★★☆☆☆ (2 - Needs Work)</option>
+                  <option value={1}>★☆☆☆☆ (1 - Poor)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label style={{ display: "block", fontWeight: 600, marginBottom: "6px" }}>
+                Message
+              </label>
+              <textarea
+                rows={4}
+                required
+                placeholder="Write your feedback or suggestion here..."
+                value={fbMessage}
+                onChange={(e) => setFbMessage(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "12px",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  resize: "vertical",
+                }}
+              />
+            </div>
+
+            {fbStatus && (
+              <p
+                style={{
+                  color: fbStatus.type === "success" ? "#15803d" : "#dc2626",
+                  fontWeight: 600,
+                  margin: 0,
+                }}
+              >
+                {fbStatus.text}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="primary-btn"
+              disabled={fbSubmitting}
+              style={{ alignSelf: "flex-start" }}
+            >
+              {fbSubmitting ? "Sending..." : "Submit Feedback ↗"}
+            </button>
+          </form>
+        </section>
 
         {/* Footer */}
         <footer className="dashboard-footer">

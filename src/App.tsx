@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -310,6 +309,8 @@ function App() {
         onLogout={async () => {
           await supabase.auth.signOut();
         }}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode(!darkMode)}
       />
     );
   }

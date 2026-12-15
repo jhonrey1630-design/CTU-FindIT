@@ -6,6 +6,8 @@ import AdminClaimsSection from '../components/admin/AdminClaimsSection'
 
 type AdminDashboardProps = {
   onLogout: () => void
+  darkMode: boolean
+  onToggleDarkMode: () => void
 }
 
 type RecentItem = {
@@ -28,7 +30,18 @@ type UserProfile = {
   role: string
 }
 
-function AdminDashboard({ onLogout }: AdminDashboardProps) {
+type FeedbackItem = {
+  id: string
+  sender_name: string
+  sender_email: string
+  category: string
+  rating: number
+  message: string
+  status: 'new' | 'reviewed'
+  created_at: string
+}
+
+function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboardProps) {
   const [activePage, setActivePage] = useState('Dashboard')
 
   const [users, setUsers] = useState<UserProfile[]>([])
@@ -47,6 +60,21 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [usersLoading, setUsersLoading] = useState(false)
   const [userSearch, setUserSearch] = useState('')
   const [usersError, setUsersError] = useState('')
+
+  // Feedback state
+  const [feedbackList, setFeedbackList] = useState<FeedbackItem[]>([])
+  const [feedbackLoading, setFeedbackLoading] = useState(false)
+  const [feedbackFilter, setFeedbackFilter] = useState<'all' | 'new' | 'reviewed'>('all')
+  const [feedbackError, setFeedbackError] = useState('')
+
+  // Settings state
+  const [adminUserId, setAdminUserId] = useState<string | null>(null)
+  const [adminName, setAdminName] = useState('Administrator')
+  const [adminEmail, setAdminEmail] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [settingsSaving, setSettingsSaving] = useState(false)
+  const [settingsMsg, setSettingsMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   const [loading, setLoading] = useState(true)
   const [stats, setStats] = useState({
@@ -73,6 +101,26 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const [lostAnalytics, setLostAnalytics] = useState<LostAnalytics[]>([])
 
+  async function loadAdminProfile() {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (!user) return
+
+    setAdminUserId(user.id)
+    setAdminEmail(user.email || '')
+
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('full_name')
+      .eq('id', user.id)
+      .maybeSingle()
+
+    if (profile?.full_name) {
+      setAdminName(profile.full_name)
+    } else if (user.user_metadata?.full_name) {
+      setAdminName(user.user_metadata.full_name)
+    }
+  }
+
   async function fetchDashboardData() {
     setLoading(true)
     setError('')
@@ -88,49 +136,41 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
         recentResult,
         lostAnalyticsResult
       ] = await Promise.all([
-        // Total registered users
         supabase
           .from('profiles')
           .select('*', { count: 'exact', head: true }),
 
-        // Total lost items
         supabase
           .from('items')
           .select('*', { count: 'exact', head: true })
           .eq('status', 'lost'),
 
-        // Total found items
         supabase
           .from('items')
           .select('*', { count: 'exact', head: true })
           .eq('status', 'found'),
 
-        // Total returned / claimed items
         supabase
           .from('items')
           .select('*', { count: 'exact', head: true })
           .eq('is_claimed', true),
 
-        // Total pending claims
         supabase
           .from('claims')
           .select('*', { count: 'exact', head: true })
           .eq('status', 'pending'),
 
-        // Total approved claims
         supabase
           .from('claims')
           .select('*', { count: 'exact', head: true })
           .eq('status', 'approved'),
 
-        // Recent activities
         supabase
           .from('items')
           .select('id, item_name, status, created_at')
           .order('created_at', { ascending: false })
           .limit(5),
 
-        // Lost item analytics
         supabase
           .from('items')
           .select('category, date_lost_found')
@@ -149,10 +189,7 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
       ]
 
       const failedResult = results.find(result => result.error)
-
-      if (failedResult?.error) {
-        throw failedResult.error
-      }
+      if (failedResult?.error) throw failedResult.error
 
       setStats({
         totalUsers: usersResult.count ?? 0,
@@ -165,10 +202,8 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
       setRecentItems(recentResult.data ?? [])
       setLostAnalytics(lostAnalyticsResult.data ?? [])
-
     } catch (err) {
       console.error('Dashboard loading error:', err)
-
       setError(
         err instanceof Error
           ? err.message
@@ -213,10 +248,8 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
       }))
 
       setUsers(formattedUsers)
-
     } catch (err) {
       console.error('Users loading error:', err)
-
       setUsersError(
         err instanceof Error
           ? err.message
@@ -227,7 +260,111 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
     }
   }
 
-  // SAVE USER CHANGES
+  async function fetchFeedback() {
+    setFeedbackLoading(true)
+    setFeedbackError('')
+
+    try {
+      const { data, error } = await supabase
+        .from('feedback')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      if (error) throw error
+      setFeedbackList((data ?? []) as FeedbackItem[])
+    } catch (err) {
+      console.error('Feedback loading error:', err)
+      setFeedbackError(
+        err instanceof Error ? err.message : 'Failed to load feedback.'
+      )
+    } finally {
+      setFeedbackLoading(false)
+    }
+  }
+
+  async function toggleFeedbackStatus(item: FeedbackItem) {
+    const nextStatus = item.status === 'new' ? 'reviewed' : 'new'
+    const { error } = await supabase
+      .from('feedback')
+      .update({ status: nextStatus })
+      .eq('id', item.id)
+
+    if (!error) {
+      setFeedbackList(prev =>
+        prev.map(fb => (fb.id === item.id ? { ...fb, status: nextStatus } : fb))
+      )
+    }
+  }
+
+  async function deleteFeedback(id: string) {
+    if (!confirm('Delete this feedback entry?')) return
+    const { error } = await supabase.from('feedback').delete().eq('id', id)
+    if (!error) {
+      setFeedbackList(prev => prev.filter(fb => fb.id !== id))
+    }
+  }
+
+  async function handleSaveAdminProfile(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!adminUserId || !adminName.trim()) return
+
+    setSettingsSaving(true)
+    setSettingsMsg(null)
+
+    try {
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .update({ full_name: adminName.trim() })
+        .eq('id', adminUserId)
+
+      if (profileError) throw profileError
+
+      await supabase.auth.updateUser({
+        data: { full_name: adminName.trim() }
+      })
+
+      setSettingsMsg({ type: 'success', text: 'Admin profile updated successfully!' })
+    } catch (err) {
+      setSettingsMsg({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to update profile.'
+      })
+    } finally {
+      setSettingsSaving(false)
+    }
+  }
+
+  async function handleChangeAdminPassword(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setSettingsMsg(null)
+
+    if (newPassword.length < 6) {
+      setSettingsMsg({ type: 'error', text: 'New password must be at least 6 characters.' })
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setSettingsMsg({ type: 'error', text: 'Passwords do not match.' })
+      return
+    }
+
+    setSettingsSaving(true)
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword })
+      if (error) throw error
+
+      setNewPassword('')
+      setConfirmPassword('')
+      setSettingsMsg({ type: 'success', text: 'Password updated successfully!' })
+    } catch (err) {
+      setSettingsMsg({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to update password.'
+      })
+    } finally {
+      setSettingsSaving(false)
+    }
+  }
+
   async function saveUserChanges() {
     if (!editingUser) return
 
@@ -251,14 +388,10 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
       if (error) throw error
 
       await fetchUsers()
-
       setEditingUser(null)
-
       alert('User information updated successfully!')
-
     } catch (err) {
       console.error('Update user error:', err)
-
       setEditError(
         err instanceof Error
           ? err.message
@@ -269,7 +402,6 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
     }
   }
 
-  // OPEN EDIT POPUP
   function openEditUser(user: UserProfile) {
     setEditingUser(user)
     setEditName(user.full_name || '')
@@ -277,7 +409,6 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
     setEditError('')
   }
 
-  // DELETE USER
   async function deleteUser() {
     if (!deletingUser) return
 
@@ -299,14 +430,10 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
       await fetchUsers()
       await fetchDashboardData()
-
       setDeletingUser(null)
-
       alert('User account deleted successfully!')
-
     } catch (err) {
       console.error('Delete user error:', err)
-
       setDeleteError(
         err instanceof Error
           ? err.message
@@ -317,11 +444,24 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
     }
   }
 
-  // OPEN DELETE POPUP
   function openDeleteUser(user: UserProfile) {
     setDeletingUser(user)
     setDeleteError('')
   }
+
+  useEffect(() => {
+    let ignore = false
+
+    Promise.resolve().then(async () => {
+      if (!ignore) {
+        await loadAdminProfile()
+      }
+    })
+
+    return () => {
+      ignore = true
+    }
+  }, [])
 
   useEffect(() => {
     let ignore = false
@@ -342,6 +482,14 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
       })
     }
 
+    if (activePage === 'Feedback') {
+      Promise.resolve().then(async () => {
+        if (!ignore) {
+          await fetchFeedback()
+        }
+      })
+    }
+
     return () => {
       ignore = true
     }
@@ -357,15 +505,13 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
     )
   })
 
-  const students = filteredUsers.filter(
-    user => user.role === 'student'
+  const students = filteredUsers.filter(user => user.role === 'student')
+  const administrators = filteredUsers.filter(user => user.role === 'admin')
+
+  const filteredFeedback = feedbackList.filter(item =>
+    feedbackFilter === 'all' ? true : item.status === feedbackFilter
   )
 
-  const administrators = filteredUsers.filter(
-    user => user.role === 'admin'
-  )
-
-  // DAILY LOST ITEM REPORTS - LAST 7 DAYS
   const dailyLostReports = Array.from({ length: 7 }, (_, index) => {
     const date = new Date()
     date.setHours(0, 0, 0, 0)
@@ -399,13 +545,10 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
     }
   })
 
-  // POPULAR LOST ITEM CATEGORIES
   const categoryCounts = Object.entries(
     lostAnalytics.reduce((counts, item) => {
       const category = item.category?.trim() || 'Uncategorized'
-
       counts[category] = (counts[category] || 0) + 1
-
       return counts
     }, {} as Record<string, number>)
   )
@@ -448,8 +591,16 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
           </div>
 
           <div className="admin-profile">
-            <span>Administrator</span>
-            <div className="admin-avatar">A</div>
+            <button
+              type="button"
+              className="admin-theme-toggle"
+              onClick={onToggleDarkMode}
+              title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            >
+              {darkMode ? '☀️ Light' : '🌙 Dark'}
+            </button>
+            <span>{adminName}</span>
+            <div className="admin-avatar">{adminName.charAt(0).toUpperCase()}</div>
           </div>
         </header>
 
@@ -584,7 +735,7 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
                                     y={y - 12}
                                     textAnchor="middle"
                                     fontSize="11"
-                                    fill="#173b57"
+                                    fill={darkMode ? '#f1f5f9' : '#173b57'}
                                     fontWeight="bold"
                                   >
                                     {item.count}
@@ -613,7 +764,6 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
               </div>
 
-
               {/* POPULAR CATEGORIES GRAPH */}
               <div className="admin-content-card">
 
@@ -629,7 +779,6 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
                     {categoryCounts.map(item => {
                       const maxCount = categoryCounts[0].count
-
                       const percentage = (item.count / maxCount) * 100
 
                       return (
@@ -937,8 +1086,238 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
         {/* FOUND ITEMS */}
         {activePage === 'Found Items' && <AdminItemsSection kind="found" />}
 
-        {activePage === 'Manage Claims' && (
-          <AdminClaimsSection />
+        {/* MANAGE CLAIMS */}
+        {activePage === 'Manage Claims' && <AdminClaimsSection />}
+
+        {/* FEEDBACK */}
+        {activePage === 'Feedback' && (
+          <section className="admin-content-card">
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '12px',
+              flexWrap: 'wrap',
+              marginBottom: '18px'
+            }}>
+              <div>
+                <h2>Student Feedback ({filteredFeedback.length})</h2>
+                <p>Suggestions, bug reports, and experience ratings submitted by students.</p>
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <select
+                  value={feedbackFilter}
+                  onChange={e => setFeedbackFilter(e.target.value as 'all' | 'new' | 'reviewed')}
+                  style={{ padding: '9px 12px', borderRadius: '6px' }}
+                >
+                  <option value="all">All Feedback</option>
+                  <option value="new">New / Unread</option>
+                  <option value="reviewed">Reviewed</option>
+                </select>
+
+                <button onClick={fetchFeedback} disabled={feedbackLoading}>
+                  {feedbackLoading ? 'Loading...' : 'Refresh'}
+                </button>
+              </div>
+            </div>
+
+            {feedbackError && <p className="error-message">{feedbackError}</p>}
+
+            {feedbackLoading ? (
+              <p>Loading feedback...</p>
+            ) : filteredFeedback.length === 0 ? (
+              <p>No feedback submissions found.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                {filteredFeedback.map(fb => (
+                  <div
+                    key={fb.id}
+                    className="feedback-card"
+                    style={{
+                      padding: '18px',
+                      borderRadius: '10px',
+                      border: '1px solid #cbd5e1',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'flex-start',
+                      gap: '16px',
+                      flexWrap: 'wrap'
+                    }}
+                  >
+                    <div style={{ flex: 1, minWidth: '240px' }}>
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px',
+                        flexWrap: 'wrap',
+                        marginBottom: '6px'
+                      }}>
+                        <strong>{fb.sender_name}</strong>
+                        <span style={{ fontSize: '12px', color: '#64748b' }}>
+                          ({fb.sender_email})
+                        </span>
+                        <span style={{
+                          padding: '3px 9px',
+                          borderRadius: '999px',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          background: '#e0f2fe',
+                          color: '#0369a1'
+                        }}>
+                          {fb.category}
+                        </span>
+                        <span style={{
+                          padding: '3px 9px',
+                          borderRadius: '999px',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          background: fb.status === 'new' ? '#fef3c7' : '#dcfce7',
+                          color: fb.status === 'new' ? '#92400e' : '#166534'
+                        }}>
+                          {fb.status === 'new' ? 'New' : 'Reviewed'}
+                        </span>
+                      </div>
+
+                      <div style={{ color: '#f59e0b', fontSize: '14px', marginBottom: '8px' }}>
+                        {'★'.repeat(fb.rating)}{'☆'.repeat(5 - fb.rating)}
+                        <span style={{ color: '#64748b', fontSize: '12px', marginLeft: '8px' }}>
+                          {new Date(fb.created_at).toLocaleString()}
+                        </span>
+                      </div>
+
+                      <p style={{ margin: 0, lineHeight: 1.5 }}>{fb.message}</p>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button onClick={() => toggleFeedbackStatus(fb)}>
+                        {fb.status === 'new' ? 'Mark Reviewed' : 'Mark Unread'}
+                      </button>
+
+                      <button
+                        onClick={() => deleteFeedback(fb.id)}
+                        style={{
+                          background: '#dc2626',
+                          color: 'white',
+                          border: 'none',
+                          padding: '8px 12px',
+                          borderRadius: '6px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* SETTINGS */}
+        {activePage === 'Settings' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+            {settingsMsg && (
+              <div
+                className="admin-content-card"
+                style={{
+                  borderLeft: `4px solid ${settingsMsg.type === 'success' ? '#16a34a' : '#dc2626'}`,
+                  padding: '14px 20px'
+                }}
+              >
+                <strong style={{ color: settingsMsg.type === 'success' ? '#16a34a' : '#dc2626' }}>
+                  {settingsMsg.text}
+                </strong>
+              </div>
+            )}
+
+            {/* APPEARANCE / DARK MODE */}
+            <section className="admin-content-card">
+              <h2>Appearance & Theme</h2>
+              <p>Switch between Light Mode and Dark Mode across the entire CTU FindIT portal.</p>
+
+              <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginTop: '16px',
+                padding: '14px 16px',
+                borderRadius: '10px',
+                border: '1px solid #cbd5e1'
+              }}>
+                <div>
+                  <strong>Dark Mode</strong>
+                  <p style={{ margin: '4px 0 0', fontSize: '13px' }}>
+                    Currently using {darkMode ? 'Dark Mode' : 'Light Mode'}.
+                  </p>
+                </div>
+
+                <button type="button" onClick={onToggleDarkMode}>
+                  {darkMode ? '☀️ Switch to Light Mode' : '🌙 Switch to Dark Mode'}
+                </button>
+              </div>
+            </section>
+
+            {/* ADMIN PROFILE SETTINGS */}
+            <section className="admin-content-card">
+              <h2>Admin Account Profile</h2>
+              <p>Update your display name shown in the administration panel.</p>
+
+              <form onSubmit={handleSaveAdminProfile} style={{ maxWidth: '480px', marginTop: '16px' }}>
+                <label style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>Display Name</label>
+                <input
+                  type="text"
+                  value={adminName}
+                  onChange={e => setAdminName(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '10px', borderRadius: '6px', marginBottom: '14px' }}
+                />
+
+                <label style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>Email Address</label>
+                <input
+                  type="email"
+                  value={adminEmail}
+                  disabled
+                  style={{ width: '100%', padding: '10px', borderRadius: '6px', marginBottom: '16px', opacity: 0.7 }}
+                />
+
+                <button type="submit" disabled={settingsSaving}>
+                  {settingsSaving ? 'Saving...' : 'Save Profile'}
+                </button>
+              </form>
+            </section>
+
+            {/* CHANGE PASSWORD */}
+            <section className="admin-content-card">
+              <h2>Security & Password</h2>
+              <p>Change your administrator account password.</p>
+
+              <form onSubmit={handleChangeAdminPassword} style={{ maxWidth: '480px', marginTop: '16px' }}>
+                <label style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>New Password</label>
+                <input
+                  type="password"
+                  placeholder="Minimum 6 characters"
+                  value={newPassword}
+                  onChange={e => setNewPassword(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '6px', marginBottom: '14px' }}
+                />
+
+                <label style={{ display: 'block', marginBottom: '6px', fontWeight: 600 }}>Confirm New Password</label>
+                <input
+                  type="password"
+                  placeholder="Re-enter new password"
+                  value={confirmPassword}
+                  onChange={e => setConfirmPassword(e.target.value)}
+                  style={{ width: '100%', padding: '10px', borderRadius: '6px', marginBottom: '16px' }}
+                />
+
+                <button type="submit" disabled={settingsSaving}>
+                  {settingsSaving ? 'Updating...' : 'Update Password'}
+                </button>
+              </form>
+            </section>
+          </div>
         )}
 
         {/* USER DETAILS POPUP */}
@@ -1169,21 +1548,6 @@ function AdminDashboard({ onLogout }: AdminDashboardProps) {
             </div>
           </div>
         )}
-
-        {/* OTHER SECTIONS */}
-        {/* OTHER SECTIONS */}
-        {![
-          'Dashboard',
-          'Manage Users',
-          'Lost Items',
-          'Found Items',
-          'Manage Claims'
-        ].includes(activePage) && (
-            <section className="admin-content-card">
-              <h2>{activePage}</h2>
-              <p>This section will be developed next.</p>
-            </section>
-          )}
 
       </main>
     </div>
