@@ -153,7 +153,7 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
         supabase
           .from('items')
           .select('*', { count: 'exact', head: true })
-          .eq('is_claimed', true),
+          .or('is_claimed.eq.true,status.eq.returned'),
 
         supabase
           .from('claims')
@@ -545,16 +545,29 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
     }
   })
 
-  const categoryCounts = Object.entries(
-    lostAnalytics.reduce((counts, item) => {
-      const category = item.category?.trim() || 'Uncategorized'
-      counts[category] = (counts[category] || 0) + 1
-      return counts
-    }, {} as Record<string, number>)
-  )
-    .map(([category, count]) => ({ category, count }))
+  const standardCategories = [
+    'Electronics',
+    'Personal Belongings',
+    'School Supplies',
+    'Clothing',
+    'Others'
+  ]
+
+  const totalCategorizedLost = lostAnalytics.length
+
+  const categoryCounts = standardCategories
+    .map(category => {
+      const count = lostAnalytics.filter(
+        item => (item.category?.trim() || 'Others') === category
+      ).length
+      const share =
+        totalCategorizedLost > 0
+          ? Math.round((count / totalCategorizedLost) * 100)
+          : 0
+
+      return { category, count, share }
+    })
     .sort((a, b) => b.count - a.count)
-    .slice(0, 5)
 
   return (
     <div className="admin-container">
@@ -767,32 +780,76 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
               {/* POPULAR CATEGORIES GRAPH */}
               <div className="admin-content-card">
 
-                <h2>Popular Lost Item Categories</h2>
-                <p>Most frequently reported lost item categories.</p>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-start',
+                    gap: '10px',
+                    flexWrap: 'wrap'
+                  }}
+                >
+                  <div>
+                    <h2>Lost Items by Category</h2>
+                    <p style={{ marginBottom: 0 }}>
+                      Distribution across all {totalCategorizedLost} lost item report{totalCategorizedLost === 1 ? '' : 's'}.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setActivePage('Lost Items')}
+                    style={{
+                      fontSize: '12px',
+                      padding: '6px 10px',
+                      borderRadius: '6px',
+                      border: '1px solid #cbd5e1',
+                      background: 'transparent',
+                      color: 'inherit',
+                      cursor: 'pointer',
+                      fontWeight: 600
+                    }}
+                  >
+                    View All →
+                  </button>
+                </div>
 
                 {loading ? (
-                  <p>Loading graph...</p>
-                ) : categoryCounts.length === 0 ? (
-                  <p>No lost item categories available yet.</p>
+                  <p style={{ marginTop: '16px' }}>Loading graph...</p>
                 ) : (
-                  <div className="category-chart">
+                  <div className="category-chart" style={{ gap: '16px', marginTop: '20px' }}>
 
                     {categoryCounts.map(item => {
-                      const maxCount = categoryCounts[0].count
-                      const percentage = (item.count / maxCount) * 100
+                      const maxCount = Math.max(1, categoryCounts[0]?.count ?? 1)
+                      const barWidth = item.count > 0 ? Math.max(8, (item.count / maxCount) * 100) : 0
 
                       return (
-                        <div className="category-item" key={item.category}>
+                        <div
+                          className="category-item"
+                          key={item.category}
+                          onClick={() => setActivePage('Lost Items')}
+                          title={`Click to view ${item.category} in Lost Items`}
+                          style={{
+                            cursor: 'pointer',
+                            opacity: item.count === 0 ? 0.65 : 1
+                          }}
+                        >
 
                           <div className="category-info">
                             <span>{item.category}</span>
-                            <strong>{item.count}</strong>
+                            <span>
+                              <strong>{item.count}</strong>{' '}
+                              <small style={{ opacity: 0.75 }}>({item.share}%)</small>
+                            </span>
                           </div>
 
                           <div className="category-bar-bg">
                             <div
                               className="category-bar"
-                              style={{ width: `${percentage}%` }}
+                              style={{
+                                width: `${barWidth}%`,
+                                opacity: item.count === 0 ? 0 : 1
+                              }}
                             />
                           </div>
 
