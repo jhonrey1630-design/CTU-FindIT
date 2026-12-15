@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import './BrowseItems.css'
@@ -34,8 +33,6 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
   const [claimSubmitting, setClaimSubmitting] = useState(false)
   const [claimMessage, setClaimMessage] = useState('')
   const [claimSubmitted, setClaimSubmitted] = useState(false)
-
-  // FETCH ITEMS
 
   // FETCH ITEMS AND LISTEN FOR REALTIME UPDATES
   useEffect(() => {
@@ -104,6 +101,19 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
     }
   }, [])
 
+  // Close modal with Escape key
+  useEffect(() => {
+    if (!selectedItem) return
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setSelectedItem(null)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [selectedItem])
 
   // OPEN ITEM DETAILS
   function openItemDetails(item: DisplayItem) {
@@ -310,145 +320,195 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
             ))}
         </div>
 
-        {/* SELECTED ITEM DETAILS */}
+        {/* SELECTED ITEM DETAILS MODAL */}
         {selectedItem && (
-          <section
-            className="browse-item-card"
-            style={{ marginTop: '24px' }}
+          <div
+            onClick={() => setSelectedItem(null)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(0, 0, 0, 0.65)',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              padding: '20px',
+              zIndex: 1000,
+              overflowY: 'auto',
+            }}
           >
-            <h3>{selectedItem.name}</h3>
-
-            {selectedItem.imageUrl && (
-              <img
-                src={selectedItem.imageUrl}
-                alt={selectedItem.name}
+            <section
+              className="browse-item-card"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '100%',
+                maxWidth: '560px',
+                maxHeight: '90vh',
+                overflowY: 'auto',
+                margin: 0,
+              }}
+            >
+              <div
                 style={{
-                  width: '100%',
-                  maxWidth: '400px',
-                  height: '220px',
-                  objectFit: 'cover',
-                  borderRadius: '10px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '12px',
+                  marginBottom: '12px',
                 }}
-              />
-            )}
+              >
+                <h3 style={{ margin: 0 }}>{selectedItem.name}</h3>
 
-            <p className="item-category">
-              {selectedItem.category} • {selectedItem.type}
-            </p>
-
-            <p>{selectedItem.description}</p>
-
-            <div className="item-details">
-              <p>
-                <strong>Location:</strong> {selectedItem.location}
-              </p>
-
-              <p>
-                <strong>Date:</strong> {selectedItem.date}
-              </p>
-
-              <p>
-                <strong>Status:</strong> Open
-              </p>
-            </div>
-
-            {/* CLAIM REQUEST FORM */}
-            {selectedItem.type === 'Found Item' &&
-              !selectedItem.isClaimed && (
-                <div
+                <button
+                  type="button"
+                  onClick={() => setSelectedItem(null)}
+                  aria-label="Close modal"
                   style={{
-                    marginTop: '20px',
-                    padding: '20px',
-                    border: '1px solid #ddd',
-                    borderRadius: '10px'
+                    background: 'transparent',
+                    border: '1px solid #cbd5e1',
+                    borderRadius: '8px',
+                    padding: '6px 12px',
+                    cursor: 'pointer',
+                    color: 'inherit',
+                    fontWeight: 600,
                   }}
                 >
-                  <h3>Claim This Item</h3>
+                  ✕
+                </button>
+              </div>
 
-                  <p>
-                    Provide details to help the administrator
-                    verify that this item belongs to you.
-                  </p>
-
-                  <label>
-                    Why does this item belong to you?
-                  </label>
-
-                  <textarea
-                    value={claimDetails}
-                    onChange={e => setClaimDetails(e.target.value)}
-                    placeholder="Describe the item and details that can prove ownership..."
-                    rows={4}
-                    disabled={claimSubmitting || claimSubmitted}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      marginTop: '8px',
-                      marginBottom: '15px',
-                      boxSizing: 'border-box',
-                      resize: 'vertical'
-                    }}
-                  />
-
-                  <label>
-                    Contact Information (Optional)
-                  </label>
-
-                  <input
-                    type="text"
-                    value={contactInfo}
-                    onChange={e => setContactInfo(e.target.value)}
-                    placeholder="Your contact number or email"
-                    disabled={claimSubmitting || claimSubmitted}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      marginTop: '8px',
-                      marginBottom: '15px',
-                      boxSizing: 'border-box'
-                    }}
-                  />
-
-                  {claimMessage && (
-                    <p
-                      role="status"
-                      style={{
-                        color: claimSubmitted ? 'green' : '#dc2626'
-                      }}
-                    >
-                      {claimMessage}
-                    </p>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={submitClaim}
-                    disabled={
-                      claimSubmitting ||
-                      claimSubmitted ||
-                      !claimDetails.trim()
-                    }
-                    className="view-item-button"
-                  >
-                    {claimSubmitting
-                      ? 'Submitting...'
-                      : claimSubmitted
-                        ? 'Claim Submitted'
-                        : 'Submit Claim Request'}
-                  </button>
-                </div>
+              {selectedItem.imageUrl && (
+                <img
+                  src={selectedItem.imageUrl}
+                  alt={selectedItem.name}
+                  style={{
+                    width: '100%',
+                    maxHeight: '240px',
+                    objectFit: 'cover',
+                    borderRadius: '10px',
+                    marginBottom: '12px',
+                  }}
+                />
               )}
 
-            <button
-              type="button"
-              className="view-item-button"
-              onClick={() => setSelectedItem(null)}
-              style={{ marginTop: '15px' }}
-            >
-              Close Details
-            </button>
+              <p className="item-category">
+                {selectedItem.category} • {selectedItem.type}
+              </p>
 
-          </section>
+              <p>{selectedItem.description}</p>
+
+              <div className="item-details">
+                <p>
+                  <strong>Location:</strong> {selectedItem.location}
+                </p>
+
+                <p>
+                  <strong>Date:</strong> {selectedItem.date}
+                </p>
+
+                <p>
+                  <strong>Status:</strong> Open
+                </p>
+              </div>
+
+              {/* CLAIM REQUEST FORM */}
+              {selectedItem.type === 'Found Item' &&
+                !selectedItem.isClaimed && (
+                  <div
+                    style={{
+                      marginTop: '20px',
+                      padding: '20px',
+                      border: '1px solid #475569',
+                      borderRadius: '10px'
+                    }}
+                  >
+                    <h3>Claim This Item</h3>
+
+                    <p>
+                      Provide details to help the administrator
+                      verify that this item belongs to you.
+                    </p>
+
+                    <label>
+                      Why does this item belong to you?
+                    </label>
+
+                    <textarea
+                      value={claimDetails}
+                      onChange={e => setClaimDetails(e.target.value)}
+                      placeholder="Describe the item and details that can prove ownership..."
+                      rows={4}
+                      disabled={claimSubmitting || claimSubmitted}
+                      style={{
+                        width: '100%',
+                        padding: '10px',
+                        marginTop: '8px',
+                        marginBottom: '15px',
+                        boxSizing: 'border-box',
+                        resize: 'vertical'
+                      }}
+                    />
+
+                    <label>
+                      Contact Information (Optional)
+                    </label>
+
+                    <input
+                      type="text"
+                      value={contactInfo}
+                      onChange={e => setContactInfo(e.target.value)}
+                      placeholder="Your contact number or email"
+                      disabled={claimSubmitting || claimSubmitted}
+                      style={{
+                        width: '100%',
+                        padding: '10px',
+                        marginTop: '8px',
+                        marginBottom: '15px',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+
+                    {claimMessage && (
+                      <p
+                        role="status"
+                        style={{
+                          color: claimSubmitted ? '#16a34a' : '#dc2626',
+                          fontWeight: 600
+                        }}
+                      >
+                        {claimMessage}
+                      </p>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={submitClaim}
+                      disabled={
+                        claimSubmitting ||
+                        claimSubmitted ||
+                        !claimDetails.trim()
+                      }
+                      className="view-item-button"
+                    >
+                      {claimSubmitting
+                        ? 'Submitting...'
+                        : claimSubmitted
+                          ? 'Claim Submitted'
+                          : 'Submit Claim Request'}
+                    </button>
+                  </div>
+                )}
+
+              <button
+                type="button"
+                className="view-item-button"
+                onClick={() => setSelectedItem(null)}
+                style={{ marginTop: '15px' }}
+              >
+                Close Details
+              </button>
+
+            </section>
+          </div>
         )}
 
       </main>
