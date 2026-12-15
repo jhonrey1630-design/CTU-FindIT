@@ -15,6 +15,7 @@ export type SupabaseItem = {
   reporter_name?: string | null
   contact_info?: string | null
   user_id?: string | null
+  is_claimed?: boolean | null
   [key: string]: unknown
 }
 
@@ -183,16 +184,28 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
     setError('')
 
     try {
+      const isReturned = newStatus === 'returned'
+      const updates: Record<string, unknown> = {
+        status: newStatus
+      }
+
+      if ('is_claimed' in item) {
+        updates.is_claimed = isReturned
+      }
+
       const { error: updateError } = await supabase
         .from('items')
-        .update({ status: newStatus })
+        .update(updates)
         .eq('id', item.id)
 
-      if (updateError) throw updateError
+      if (updateError) {
+        console.error('Supabase status update error:', updateError)
+        throw new Error(updateError.message || 'Failed to update item status.')
+      }
 
       await refreshItems()
       if (selectedItem?.id === item.id) {
-        setSelectedItem({ ...item, status: newStatus })
+        setSelectedItem({ ...item, ...updates })
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update item status.')
