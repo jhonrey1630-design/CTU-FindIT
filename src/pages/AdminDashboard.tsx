@@ -837,23 +837,6 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
                     >
                       Found
                     </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActivePage(targetSectionPage)}
-                      style={{
-                        fontSize: '12px',
-                        padding: '6px 10px',
-                        borderRadius: '6px',
-                        border: '1px solid #cbd5e1',
-                        background: 'transparent',
-                        color: 'inherit',
-                        cursor: 'pointer',
-                        fontWeight: 600
-                      }}
-                    >
-                      View All →
-                    </button>
                   </div>
                 </div>
 
