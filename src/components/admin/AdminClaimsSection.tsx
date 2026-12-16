@@ -139,12 +139,19 @@ function AdminClaimsSection() {
     }
   }, [fetchClaims])
 
+  useEffect(() => {
+    if (!message) return
+    const timer = window.setTimeout(() => setMessage(''), 4000)
+    return () => window.clearTimeout(timer)
+  }, [message])
+
   const handleReview = async (
     claimId: string,
     newStatus: 'approved' | 'rejected'
   ) => {
+    const actionLabel = newStatus === 'approved' ? 'approve' : 'reject'
     const confirmation = window.confirm(
-      `Are you sure you want to ${newStatus} this claim?`
+      `Are you sure you want to ${actionLabel} this claim?`
     )
 
     if (!confirmation) return
@@ -290,7 +297,19 @@ function AdminClaimsSection() {
       </div>
 
       {error && <p className="claims-error">{error}</p>}
-      {message && <p className="claims-success">{message}</p>}
+      {message && (
+        <div className="claims-success" role="status">
+          <span>{message}</span>
+          <button
+            type="button"
+            className="claims-toast-close"
+            onClick={() => setMessage('')}
+            aria-label="Dismiss notification"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <p className="claims-empty">Loading claims...</p>

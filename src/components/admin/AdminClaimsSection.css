@@ -241,10 +241,31 @@
 }
 
 .claims-success {
-  color: #18743a;
-  background: #d9f5e2;
-  padding: 12px;
-  border-radius: 6px;
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #166534;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+  max-width: calc(100vw - 48px);
+}
+
+.claims-toast-close {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
 }
 
 /* Dark theme support when parent uses dark mode */
