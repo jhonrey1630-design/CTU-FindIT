@@ -256,6 +256,7 @@ function App() {
         location: lostLocation.trim(),
         date_lost_found: lostDate,
         description: lostDetails.trim(),
+        item_kind: "lost",
         status: "lost",
         image_url: imageUrl,
       });

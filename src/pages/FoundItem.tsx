@@ -119,18 +119,19 @@ function FoundItem({ onBack }: FoundItemProps) {
 
       // Save item information to Supabase
       const { error: insertError } = await supabase
-        .from('items')
-        .insert({
-          user_id: user.id,
-          reporter_name: resolvedReporterName,
-          item_name: itemName.trim(),
-          category: category || 'Others',
-          description: combinedDetails,
-          location: locationFound.trim(),
-          date_lost_found: dateFound,
-          status: 'found',
-          image_url: imageUrl,
-        })
+      .from('items')
+      .insert({
+        user_id: user.id,
+        reporter_name: resolvedReporterName,
+        item_name: itemName.trim(),
+        category: category || 'Others',
+        description: combinedDetails,
+        location: locationFound.trim(),
+        date_lost_found: dateFound,
+        item_kind: 'found', // Original report type
+        status: 'found',
+        image_url: imageUrl,
+      })
 
       if (insertError) {
         setError(insertError.message)

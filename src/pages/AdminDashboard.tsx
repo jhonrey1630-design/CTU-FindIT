@@ -20,6 +20,7 @@ type RecentItem = {
 type ItemAnalytics = {
   category: string | null
   status: string
+  item_kind: "lost" | "found" | null
   date_lost_found: string
 }
 
@@ -174,10 +175,9 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
           .limit(5),
 
         supabase
-          .from('items')
-          .select('category, status, date_lost_found')
-          .in('status', ['lost', 'found'])
-      ])
+          .from("items")
+          .select("category, status, item_kind, date_lost_found")
+        ])
 
       const results = [
         usersResult,
@@ -514,7 +514,7 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
     feedbackFilter === 'all' ? true : item.status === feedbackFilter
   )
 
-  const lostOnlyAnalytics = itemAnalytics.filter(item => item.status === 'lost')
+  const lostOnlyAnalytics = itemAnalytics.filter(item => item.item_kind === 'lost')
 
   const dailyLostReports = Array.from({ length: 7 }, (_, index) => {
     const date = new Date()
