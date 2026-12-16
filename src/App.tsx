@@ -208,6 +208,19 @@ function App() {
         return;
       }
 
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      const resolvedReporterName =
+        profile?.full_name?.trim() ||
+        (typeof user.user_metadata?.full_name === "string"
+          ? user.user_metadata.full_name.trim()
+          : "") ||
+        "CTU Student";
+
       let imageUrl: string | null = null;
 
       // Upload image only if selected
@@ -237,6 +250,7 @@ function App() {
 
       const { error } = await supabase.from("items").insert({
         user_id: user.id,
+        reporter_name: resolvedReporterName,
         item_name: lostTitle.trim(),
         category: lostCategory,
         location: lostLocation.trim(),

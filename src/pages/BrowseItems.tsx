@@ -14,6 +14,7 @@ type DisplayItem = {
   location: string
   date: string
   description: string
+  reporterName: string
   isClaimed: boolean
   imageUrl?: string
 }
@@ -69,6 +70,9 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
+  // LOGGED-IN USER DEFAULT CONTACT
+  const [defaultContact, setDefaultContact] = useState('')
+
   // CLAIM / FOUND REPORT FORM STATES
   const [showActionForm, setShowActionForm] = useState(false)
   const [claimDetails, setClaimDetails] = useState('')
@@ -76,6 +80,36 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
   const [claimSubmitting, setClaimSubmitting] = useState(false)
   const [claimMessage, setClaimMessage] = useState('')
   const [claimSubmitted, setClaimSubmitted] = useState(false)
+
+  // PRE-LOAD LOGGED-IN STUDENT'S EMAIL FOR CONVENIENT AUTO-FILL
+  useEffect(() => {
+    let ignore = false
+
+    async function loadCurrentUserContact() {
+      const {
+        data: { user }
+      } = await supabase.auth.getUser()
+
+      if (!user || ignore) return
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('email')
+        .eq('id', user.id)
+        .maybeSingle()
+
+      if (ignore) return
+
+      const resolvedContact = profile?.email || user.email || ''
+      setDefaultContact(resolvedContact)
+    }
+
+    void loadCurrentUserContact()
+
+    return () => {
+      ignore = true
+    }
+  }, [])
 
   // FETCH ITEMS AND LISTEN FOR REALTIME UPDATES
   useEffect(() => {
@@ -108,6 +142,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
             ? new Date(item.created_at).toLocaleDateString()
             : 'No date provided'),
         description: item.description || 'No extra details provided.',
+        reporterName: item.reporter_name || 'CTU Student',
         isClaimed: false,
         imageUrl: item.image_url || '',
       }))
@@ -283,7 +318,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
     setSelectedItem(item)
     setShowActionForm(item.type === 'Lost Item')
     setClaimDetails('')
-    setContactInfo('')
+    setContactInfo(defaultContact)
     setClaimMessage('')
     setClaimSubmitted(false)
   }
@@ -356,7 +391,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
       )
 
       setClaimDetails('')
-      setContactInfo('')
+      setContactInfo(defaultContact)
       setClaimSubmitted(true)
 
     } catch (err) {
@@ -386,7 +421,8 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
       item.name.toLowerCase().includes(cleanSearch) ||
       (item.location ?? '').toLowerCase().includes(cleanSearch) ||
       (item.description ?? '').toLowerCase().includes(cleanSearch) ||
-      (item.category ?? '').toLowerCase().includes(cleanSearch)
+      (item.category ?? '').toLowerCase().includes(cleanSearch) ||
+      item.reporterName.toLowerCase().includes(cleanSearch)
 
     return matchesCategory && matchesSearch
   })
@@ -499,6 +535,10 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
 
                   <p>
                     <strong>Date:</strong> {item.date}
+                  </p>
+
+                  <p>
+                    <strong>Reported by:</strong> {item.reporterName}
                   </p>
                 </div>
 
@@ -617,6 +657,10 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
               <p>{selectedItem.description}</p>
 
               <div className="item-details">
+                <p>
+                  <strong>Reported by:</strong> {selectedItem.reporterName}
+                </p>
+
                 <p>
                   <strong>Location:</strong> {selectedItem.location}
                 </p>

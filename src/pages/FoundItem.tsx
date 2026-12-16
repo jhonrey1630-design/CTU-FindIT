@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import './FoundItem.css'
 
@@ -15,9 +15,45 @@ function FoundItem({ onBack }: FoundItemProps) {
   const [contactInfo, setContactInfo] = useState('')
   const [photo, setPhoto] = useState<File | null>(null)
 
+  const [reporterName, setReporterName] = useState('')
+  const [defaultContact, setDefaultContact] = useState('')
+
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    let ignore = false
+
+    async function loadUserProfile() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+
+      if (!user || ignore) return
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('full_name, email')
+        .eq('id', user.id)
+        .maybeSingle()
+
+      if (ignore) return
+
+      const resolvedName = profile?.full_name?.trim() || ''
+      const resolvedContact = profile?.email?.trim() || user.email || ''
+
+      setReporterName(resolvedName)
+      setDefaultContact(resolvedContact)
+      setContactInfo((current) => current || resolvedContact)
+    }
+
+    void loadUserProfile()
+
+    return () => {
+      ignore = true
+    }
+  }, [])
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -37,6 +73,18 @@ function FoundItem({ onBack }: FoundItemProps) {
       if (userError || !user) {
         setError('Please log in before reporting an item.')
         return
+      }
+
+      let resolvedReporterName = reporterName
+      if (!resolvedReporterName) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('full_name')
+          .eq('id', user.id)
+          .maybeSingle()
+
+        resolvedReporterName = profile?.full_name?.trim() || 'CTU Student'
+        setReporterName(resolvedReporterName)
       }
 
       let imageUrl: string | null = null
@@ -74,6 +122,7 @@ function FoundItem({ onBack }: FoundItemProps) {
         .from('items')
         .insert({
           user_id: user.id,
+          reporter_name: resolvedReporterName,
           item_name: itemName.trim(),
           category: category || 'Others',
           description: combinedDetails,
@@ -95,10 +144,10 @@ function FoundItem({ onBack }: FoundItemProps) {
       setDescription('')
       setDateFound('')
       setLocationFound('')
-      setContactInfo('')
       setPhoto(null)
 
       form.reset()
+      setContactInfo(defaultContact)
     } catch (err) {
       setError(
         err instanceof Error
