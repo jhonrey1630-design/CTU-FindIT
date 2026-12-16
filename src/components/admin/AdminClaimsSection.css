@@ -1,4 +1,3 @@
-
 .admin-claims-section {
   width: 100%;
 }
@@ -16,7 +15,7 @@
 }
 
 .claims-heading p {
-  color: #777;
+  color: #64748b;
   margin: 0;
 }
 
@@ -44,6 +43,7 @@
 
 .claims-summary-card {
   background: white;
+  color: #0f172a;
   padding: 20px;
   border-radius: 10px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
@@ -51,13 +51,14 @@
 
 .claims-summary-card span {
   display: block;
-  color: #777;
+  color: #64748b;
   font-size: 14px;
   margin-bottom: 10px;
 }
 
 .claims-summary-card strong {
   font-size: 25px;
+  color: #0f172a;
 }
 
 .claims-filter {
@@ -71,6 +72,8 @@
   padding: 9px 12px;
   border: 1px solid #ddd;
   border-radius: 6px;
+  background: white;
+  color: #0f172a;
 }
 
 .claims-list {
@@ -81,6 +84,7 @@
 
 .claim-card {
   background: white;
+  color: #0f172a;
   border-radius: 10px;
   padding: 22px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
@@ -96,10 +100,11 @@
 
 .claim-card-header h3 {
   margin: 0 0 6px;
+  color: #0f172a;
 }
 
 .claim-card-header small {
-  color: #777;
+  color: #64748b;
 }
 
 .claim-status {
@@ -134,11 +139,12 @@
 .claim-details-grid h4,
 .claim-submitted-details h4 {
   margin-bottom: 10px;
+  color: #0f172a;
 }
 
 .claim-details-grid p {
   margin: 8px 0;
-  color: #555;
+  color: #334155;
   overflow-wrap: anywhere;
 }
 
@@ -157,11 +163,13 @@
   margin-top: 20px;
   padding: 15px;
   background: #f8f8f8;
+  color: #0f172a;
   border-radius: 8px;
 }
 
 .claim-submitted-details p {
   margin-bottom: 0;
+  color: #1e293b;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -174,6 +182,7 @@
   display: block;
   font-weight: 600;
   margin-bottom: 8px;
+  color: #0f172a;
 }
 
 .claim-admin-notes textarea {
@@ -182,6 +191,8 @@
   padding: 12px;
   border: 1px solid #ddd;
   border-radius: 7px;
+  background: white;
+  color: #0f172a;
   resize: vertical;
   font: inherit;
   box-sizing: border-box;
@@ -212,14 +223,14 @@
 
 .claim-reviewed {
   margin-top: 15px;
-  color: #777;
+  color: #64748b;
   font-size: 13px;
 }
 
 .claims-empty {
   padding: 30px;
   text-align: center;
-  color: #777;
+  color: #64748b;
 }
 
 .claims-error {
@@ -234,6 +245,46 @@
   background: #d9f5e2;
   padding: 12px;
   border-radius: 6px;
+}
+
+/* Dark theme support when parent uses dark mode */
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claims-heading p,
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claims-summary-card span,
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-card-header small,
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-reviewed,
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claims-empty {
+  color: #cbd5e1;
+}
+
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claims-summary-card,
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-card {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claims-summary-card strong,
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-card-header h3,
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-details-grid h4,
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-submitted-details h4,
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-admin-notes label {
+  color: #f8fafc;
+}
+
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-details-grid p,
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-submitted-details p {
+  color: #e2e8f0;
+}
+
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-submitted-details {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claims-filter select,
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-admin-notes textarea {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: #475569;
 }
 
 @media (max-width: 768px) {

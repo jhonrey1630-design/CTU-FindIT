@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import './AdminClaimsSection.css'
@@ -36,6 +35,19 @@ type Profile = {
 type ClaimDisplay = Claim & {
   item: Item | null
   claimant: Profile | null
+}
+
+function formatReportedDate(value: string | null): string {
+  if (!value) return 'Unavailable'
+  const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim())
+  if (dateOnlyMatch) {
+    const year = Number(dateOnlyMatch[1])
+    const month = Number(dateOnlyMatch[2]) - 1
+    const day = Number(dateOnlyMatch[3])
+    return new Date(year, month, day).toLocaleDateString()
+  }
+  const parsed = new Date(value)
+  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleDateString()
 }
 
 function AdminClaimsSection() {
@@ -117,7 +129,6 @@ function AdminClaimsSection() {
     void fetchClaims()
   }, [fetchClaims])
 
-  // APPROVE OR REJECT CLAIM
   const handleReview = async (
     claimId: string,
     newStatus: 'approved' | 'rejected'
@@ -151,7 +162,6 @@ function AdminClaimsSection() {
       return
     }
 
-    // Mark the related item as claimed when approved.
     if (newStatus === 'approved') {
       const { error: itemError } = await supabase
         .from('items')
@@ -165,7 +175,6 @@ function AdminClaimsSection() {
       }
     }
 
-    // Update the claim status and review information.
     const { error: updateError } = await supabase
       .from('claims')
       .update({
@@ -177,7 +186,6 @@ function AdminClaimsSection() {
       .eq('id', claimId)
 
     if (updateError) {
-      // Restore availability if the claim update fails.
       if (newStatus === 'approved') {
         const { error: rollbackError } = await supabase
           .from('items')
@@ -208,7 +216,6 @@ function AdminClaimsSection() {
     await fetchClaims()
   }
 
-  // FILTER CLAIMS
   const filteredClaims = claims.filter(claim => {
     if (filter === 'All') return true
     return claim.status.toLowerCase() === filter.toLowerCase()
@@ -227,6 +234,7 @@ function AdminClaimsSection() {
         </div>
 
         <button
+          type="button"
           className="claims-refresh-btn"
           onClick={() => void fetchClaims()}
           disabled={loading}
@@ -308,12 +316,7 @@ function AdminClaimsSection() {
                   <h4>Item Information</h4>
                   <p><strong>Category:</strong> {claim.item?.category ?? 'Unavailable'}</p>
                   <p><strong>Location:</strong> {claim.item?.location ?? 'Unavailable'}</p>
-                  <p>
-                    <strong>Date:</strong>{' '}
-                    {claim.item?.date_lost_found
-                      ? new Date(claim.item.date_lost_found).toLocaleDateString()
-                      : 'Unavailable'}
-                  </p>
+                  <p><strong>Date:</strong> {formatReportedDate(claim.item?.date_lost_found ?? null)}</p>
                   <p><strong>Description:</strong> {claim.item?.description ?? 'No description'}</p>
                 </div>
               </div>
@@ -348,6 +351,7 @@ function AdminClaimsSection() {
               {claim.status.toLowerCase() === 'pending' ? (
                 <div className="claim-actions">
                   <button
+                    type="button"
                     className="claim-approve-btn"
                     onClick={() => void handleReview(claim.id, 'approved')}
                     disabled={updatingId === claim.id}
@@ -356,6 +360,7 @@ function AdminClaimsSection() {
                   </button>
 
                   <button
+                    type="button"
                     className="claim-reject-btn"
                     onClick={() => void handleReview(claim.id, 'rejected')}
                     disabled={updatingId === claim.id}
