@@ -544,7 +544,11 @@ function App() {
   // Browse Items page
   if (page === "browse-items" && userRole === "student") {
     return (
-      <BrowseItems onBack={() => setPage("dashboard")} />
+      <BrowseItems
+        onBack={() => setPage("dashboard")}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode(!darkMode)}
+      />
     );
   }
 

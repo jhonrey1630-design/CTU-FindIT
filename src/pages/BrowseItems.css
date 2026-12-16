@@ -1,7 +1,7 @@
 
-/* ================================
-   MAIN PAGE
-================================ */
+/* ==========================================
+   1. MAIN PAGE
+========================================== */
 
 .browse-page {
   min-height: 100vh;
@@ -9,6 +9,26 @@
   color: #1e293b;
   overflow-x: hidden;
 }
+
+.browse-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 35px 24px;
+}
+
+.browse-content h1 {
+  margin: 0 0 8px;
+  color: #123b65;
+}
+
+.browse-subtitle {
+  margin: 0 0 25px;
+  color: #64748b;
+}
+
+/* ==========================================
+   2. HEADER AND NAVIGATION
+========================================== */
 
 .browse-header {
   display: flex;
@@ -34,25 +54,20 @@
   cursor: pointer;
 }
 
-.browse-content {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 35px 24px;
+.browse-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.browse-content h1 {
-  margin: 0 0 8px;
-  color: #123b65;
+.browse-header .theme-toggle {
+  position: static;
+  flex-shrink: 0;
 }
 
-.browse-subtitle {
-  margin: 0 0 25px;
-  color: #64748b;
-}
-
-/* ================================
-   SEARCH BAR AND FILTER BUTTON
-================================ */
+/* ==========================================
+   3. SEARCH BAR AND FILTER BUTTON
+========================================== */
 
 .browse-layout {
   display: flex;
@@ -82,23 +97,37 @@
   box-sizing: border-box;
 }
 
-.search-icon {
+.browse-search-box .search-icon {
+  position: static !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
   color: #64748b;
   font-size: 20px;
   line-height: 1;
+  flex-shrink: 0;
 }
 
 .browse-search-box input {
+  flex: 1;
+  min-width: 0;
   width: 100%;
   height: 100%;
-  padding: 0;
-  border: none;
+  padding: 0 !important;
+  margin: 0;
+  border: none !important;
   outline: none;
-  background: transparent;
+  background: transparent !important;
+  box-shadow: none !important;
   color: #1e293b;
   font-size: 14px;
 }
@@ -133,9 +162,9 @@
   font-size: 10px;
 }
 
-/* ================================
-   FILTER PANEL
-================================ */
+/* ==========================================
+   4. FILTER PANEL
+========================================== */
 
 .browse-filter-panel {
   width: 100%;
@@ -244,9 +273,9 @@
   background: #cbd5e1;
 }
 
-/* ================================
-   AVAILABLE ITEMS
-================================ */
+/* ==========================================
+   5. AVAILABLE ITEMS
+========================================== */
 
 .browse-results {
   width: 100%;
@@ -319,7 +348,11 @@
   font-size: 13px;
 }
 
-/* ITEM STATUS */
+/* ==========================================
+   6. ITEM STATUS, IMAGES AND DETAILS
+========================================== */
+
+/* Item status labels */
 
 .item-type {
   display: inline-block;
@@ -344,7 +377,7 @@
   color: #334155;
 }
 
-/* ITEM IMAGE */
+/* Item images */
 
 .item-image-container {
   width: 100%;
@@ -374,7 +407,7 @@
   font-weight: 500;
 }
 
-/* ITEM DETAILS */
+/* Item details */
 
 .item-details {
   margin-top: 8px;
@@ -385,7 +418,7 @@
   line-height: 1.6;
 }
 
-/* VIEW DETAILS BUTTON */
+/* View details button */
 
 .view-item-button {
   width: 100%;
@@ -402,7 +435,7 @@
   background: #1d4ed8;
 }
 
-/* EMPTY AND ERROR MESSAGES */
+/* Empty and error messages */
 
 .no-items-message {
   padding: 30px 20px;
@@ -428,9 +461,401 @@
   font-weight: 600;
 }
 
-/* ================================
-   RESPONSIVE DESIGN
-================================ */
+/* ==========================================
+   7. ITEM DETAILS MODAL
+========================================== */
+
+.browse-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  z-index: 1000;
+  overflow-y: auto;
+}
+
+.browse-modal-card {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  margin: auto;
+  padding: 22px;
+  border-radius: 14px;
+  background: white;
+  color: #1e293b;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+}
+
+.browse-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.browse-modal-header h2 {
+  margin: 0;
+}
+
+.browse-modal-header button {
+  background: transparent;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  color: inherit;
+  font-weight: 600;
+}
+
+.browse-modal-image {
+  position: relative;
+  margin-bottom: 15px;
+}
+
+.browse-modal-image img {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: 10px;
+  cursor: zoom-in;
+  display: block;
+}
+
+.browse-modal-image span {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  background: rgba(15, 23, 42, 0.85);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+/* ==========================================
+   8. CLAIM / FOUND REPORT FORM
+========================================== */
+
+.browse-action-form {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+}
+
+.browse-action-form h3 {
+  margin-top: 0;
+}
+
+.browse-action-form label {
+  display: block;
+  margin-top: 12px;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.browse-action-form textarea,
+.browse-action-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.browse-action-form textarea {
+  resize: vertical;
+}
+
+.browse-action-form textarea:focus,
+.browse-action-form input:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+.browse-action-form button {
+  margin-top: 12px;
+}
+
+.claim-success-message {
+  color: #16a34a;
+  font-weight: 600;
+}
+
+.claim-error-message {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+/* ==========================================
+   9. IMAGE LIGHTBOX
+========================================== */
+
+.browse-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.92);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  z-index: 1200;
+  user-select: none;
+}
+
+.browse-lightbox-controls {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  background: rgba(30, 41, 59, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 8px 14px;
+  border-radius: 24px;
+  margin-bottom: 12px;
+  max-width: 94vw;
+  color: white;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.browse-lightbox-controls button {
+  background: #334155;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.browse-lightbox-controls button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.browse-lightbox-controls button:last-child {
+  background: #dc2626;
+}
+
+.browse-lightbox-stage {
+  width: 92vw;
+  height: 74vh;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 12px;
+}
+
+.browse-lightbox-stage img {
+  max-width: 88vw;
+  max-height: 72vh;
+  object-fit: contain;
+  border-radius: 10px;
+  transform-origin: center center;
+  display: block;
+}
+
+.browse-lightbox-hint {
+  margin-top: 10px;
+  color: #cbd5e1;
+  font-size: 12px;
+  text-align: center;
+  max-width: 92vw;
+}
+
+/* ==========================================
+   10. DARK MODE
+========================================== */
+
+/* Main page */
+
+body.dark-mode .browse-page {
+  background: #111827;
+}
+
+/* Header, panels, cards and empty state */
+
+body.dark-mode .browse-header,
+body.dark-mode .browse-filter-panel,
+body.dark-mode .browse-search-box,
+body.dark-mode .browse-item-card,
+body.dark-mode .no-items-message {
+  background: #1f2937;
+  border-color: #374151;
+  color: #e5e7eb;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* Headings */
+
+body.dark-mode .browse-header h2,
+body.dark-mode .browse-content h1,
+body.dark-mode .browse-filter-heading h3,
+body.dark-mode .browse-results-heading h2,
+body.dark-mode .browse-item-card h3,
+body.dark-mode .no-items-message h3 {
+  color: #f9fafb;
+}
+
+/* Secondary text */
+
+body.dark-mode .browse-subtitle,
+body.dark-mode .browse-filter-heading p,
+body.dark-mode .browse-results-heading p,
+body.dark-mode .item-category,
+body.dark-mode .no-items-message p {
+  color: #9ca3af;
+}
+
+/* Search and filter inputs */
+
+body.dark-mode .browse-search-box input,
+body.dark-mode .browse-filter-group input,
+body.dark-mode .browse-filter-group select {
+  background: #374151;
+  color: #f9fafb;
+  border-color: #4b5563;
+}
+
+body.dark-mode .browse-search-box input::placeholder {
+  color: #9ca3af;
+}
+
+body.dark-mode .search-icon {
+  color: #9ca3af;
+}
+
+body.dark-mode .browse-filter-group label,
+body.dark-mode .browse-item-card > p {
+  color: #e5e7eb;
+}
+
+/* Item details and status labels */
+
+body.dark-mode .item-details {
+  border-top-color: #4b5563;
+  color: #d1d5db;
+}
+
+body.dark-mode .item-type.lost {
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
+body.dark-mode .item-type.found {
+  background: #14532d;
+  color: #bbf7d0;
+}
+
+body.dark-mode .item-type.claimed {
+  background: #374151;
+  color: #e5e7eb;
+}
+
+/* Item images */
+
+body.dark-mode .item-image-container {
+  background: #111827;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body.dark-mode .no-image {
+  color: #9ca3af;
+}
+
+/* Buttons */
+
+body.dark-mode .clear-filter-button {
+  background: #374151;
+  color: #e5e7eb;
+}
+
+body.dark-mode .clear-filter-button:hover {
+  background: #4b5563;
+}
+
+body.dark-mode .view-item-button,
+body.dark-mode .browse-header button {
+  background: #2563eb;
+  color: white;
+}
+
+/* Item details modal */
+
+body.dark-mode .browse-modal-card {
+  background: #1e293b;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+}
+
+body.dark-mode .browse-modal-header h2,
+body.dark-mode .browse-modal-card h3,
+body.dark-mode .browse-modal-card p,
+body.dark-mode .browse-modal-card label,
+body.dark-mode .browse-modal-card span {
+  color: #f1f5f9;
+}
+
+body.dark-mode .browse-modal-header button {
+  background: #334155;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+
+/* Claim and found report form */
+
+body.dark-mode .browse-action-form {
+  background: #0f172a;
+  border-color: #475569;
+}
+
+body.dark-mode .browse-action-form input,
+body.dark-mode .browse-action-form textarea {
+  background: #1e293b;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+
+body.dark-mode .browse-action-form input::placeholder,
+body.dark-mode .browse-action-form textarea::placeholder {
+  color: #94a3b8;
+}
+
+body.dark-mode .browse-action-form input:focus,
+body.dark-mode .browse-action-form textarea:focus {
+  border-color: #60a5fa;
+}
+
+body.dark-mode .browse-action-form button {
+  color: white;
+}
+
+body.dark-mode .claim-success-message {
+  color: #4ade80;
+}
+
+body.dark-mode .claim-error-message {
+  color: #f87171;
+}
+
+/* ==========================================
+   11. RESPONSIVE DESIGN
+========================================== */
 
 @media (max-width: 900px) {
   .browse-filter-controls {
@@ -484,148 +909,33 @@
   .browse-results-heading {
     align-items: flex-start;
   }
+
+  .browse-modal-card {
+    padding: 16px;
+  }
+
+  .browse-lightbox-controls {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .browse-lightbox-controls strong {
+    width: 100%;
+    text-align: center;
+  }
+
+  .browse-lightbox-stage {
+    height: 68vh;
+  }
+
+  .browse-lightbox-stage img {
+    max-width: 90vw;
+    max-height: 66vh;
+  }
 }
 
-/* ================================
-   DARK MODE
-================================ */
-
-body.dark-mode .browse-page {
-  background: #111827;
-}
-
-body.dark-mode .browse-header,
-body.dark-mode .browse-filter-panel,
-body.dark-mode .browse-search-box,
-body.dark-mode .browse-item-card,
-body.dark-mode .no-items-message {
-  background: #1f2937;
-  border-color: #374151;
-  color: #e5e7eb;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
-}
-
-body.dark-mode .browse-header h2,
-body.dark-mode .browse-content h1,
-body.dark-mode .browse-filter-heading h3,
-body.dark-mode .browse-results-heading h2,
-body.dark-mode .browse-item-card h3,
-body.dark-mode .no-items-message h3 {
-  color: #f9fafb;
-}
-
-body.dark-mode .browse-subtitle,
-body.dark-mode .browse-filter-heading p,
-body.dark-mode .browse-results-heading p,
-body.dark-mode .item-category,
-body.dark-mode .no-items-message p {
-  color: #9ca3af;
-}
-
-body.dark-mode .browse-search-box input,
-body.dark-mode .browse-filter-group input,
-body.dark-mode .browse-filter-group select {
-  background: #374151;
-  color: #f9fafb;
-  border-color: #4b5563;
-}
-
-body.dark-mode .browse-search-box input::placeholder {
-  color: #9ca3af;
-}
-
-body.dark-mode .search-icon {
-  color: #9ca3af;
-}
-
-body.dark-mode .browse-filter-group label,
-body.dark-mode .browse-item-card > p {
-  color: #e5e7eb;
-}
-
-body.dark-mode .item-details {
-  border-top-color: #4b5563;
-  color: #d1d5db;
-}
-
-body.dark-mode .item-type.lost {
-  background: #7f1d1d;
-  color: #fecaca;
-}
-
-body.dark-mode .item-type.found {
-  background: #14532d;
-  color: #bbf7d0;
-}
-
-body.dark-mode .item-type.claimed {
-  background: #374151;
-  color: #e5e7eb;
-}
-
-body.dark-mode .item-image-container {
-  background: #111827;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-body.dark-mode .no-image {
-  color: #9ca3af;
-}
-
-body.dark-mode .clear-filter-button {
-  background: #374151;
-  color: #e5e7eb;
-}
-
-body.dark-mode .clear-filter-button:hover {
-  background: #4b5563;
-}
-
-body.dark-mode .view-item-button,
-body.dark-mode .browse-header button {
-  background: #2563eb;
-  color: white;
-}
-
-
-/* FIX SEARCH ICON OVERLAPPING */
-.browse-search-box .search-icon {
-  position: static !important;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  width: 22px;
-  height: 22px;
-  min-width: 22px;
-
-  padding: 0 !important;
-  margin: 0 !important;
-
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-
-  color: #64748b;
-  font-size: 20px;
-  line-height: 1;
-
-  flex-shrink: 0;
-}
-
-.browse-search-box input {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  padding: 0 !important;
-  margin: 0;
-  border: none !important;
-  outline: none;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-body.dark-mode .browse-search-box .search-icon {
-  color: #9ca3af;
+@media (max-width: 480px) {
+  .browse-header-actions {
+    gap: 8px;
+  }
 }
