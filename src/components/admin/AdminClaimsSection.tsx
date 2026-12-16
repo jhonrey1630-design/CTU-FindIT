@@ -126,7 +126,17 @@ function AdminClaimsSection() {
   }, [])
 
   useEffect(() => {
-    void fetchClaims()
+    let ignore = false
+
+    Promise.resolve().then(async () => {
+      if (!ignore) {
+        await fetchClaims()
+      }
+    })
+
+    return () => {
+      ignore = true
+    }
   }, [fetchClaims])
 
   const handleReview = async (
