@@ -69,7 +69,8 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // CLAIM FORM STATES
+  // CLAIM / FOUND REPORT FORM STATES
+  const [showActionForm, setShowActionForm] = useState(false)
   const [claimDetails, setClaimDetails] = useState('')
   const [contactInfo, setContactInfo] = useState('')
   const [claimSubmitting, setClaimSubmitting] = useState(false)
@@ -280,20 +281,27 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
   // OPEN ITEM DETAILS
   function openItemDetails(item: DisplayItem) {
     setSelectedItem(item)
+    setShowActionForm(item.type === 'Lost Item')
     setClaimDetails('')
     setContactInfo('')
     setClaimMessage('')
     setClaimSubmitted(false)
   }
 
-  // SUBMIT CLAIM REQUEST
+  // SUBMIT CLAIM OR FOUND-ITEM REPORT
   async function submitClaim() {
-    if (!selectedItem || selectedItem.type !== 'Found Item') {
+    if (!selectedItem || selectedItem.isClaimed) {
       return
     }
 
+    const isLostItem = selectedItem.type === 'Lost Item'
+
     if (!claimDetails.trim()) {
-      setClaimMessage('Please explain why this item belongs to you.')
+      setClaimMessage(
+        isLostItem
+          ? 'Please share where/when you found this item or details to help verify it.'
+          : 'Please explain why this item belongs to you.'
+      )
       return
     }
 
@@ -309,22 +317,32 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
       if (userError) throw userError
 
       if (!user) {
-        throw new Error('Please log in before submitting a claim.')
+        throw new Error(
+          isLostItem
+            ? 'Please log in before reporting that you found this item.'
+            : 'Please log in before submitting a claim.'
+        )
       }
+
+      const formattedDetails = isLostItem
+        ? `[Found Report on Lost Item] ${claimDetails.trim()}`
+        : claimDetails.trim()
 
       const { error } = await supabase
         .from('claims')
         .insert({
           item_id: selectedItem.id,
           claimant_id: user.id,
-          claim_details: claimDetails.trim(),
+          claim_details: formattedDetails,
           contact_info: contactInfo.trim() || null
         })
 
       if (error) {
         if (error.code === '23505') {
           throw new Error(
-            'You already have a pending claim for this item.'
+            isLostItem
+              ? 'You already submitted a found report for this item.'
+              : 'You already have a pending claim for this item.'
           )
         }
 
@@ -332,7 +350,9 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
       }
 
       setClaimMessage(
-        'Your claim request has been submitted successfully!'
+        isLostItem
+          ? 'Your found-item report has been submitted for admin review!'
+          : 'Your claim request has been submitted successfully!'
       )
 
       setClaimDetails('')
@@ -340,9 +360,14 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
       setClaimSubmitted(true)
 
     } catch (err) {
-      console.error('Submit claim error:', err)
+      console.error('Submit claim/report error:', err)
 
-      setClaimMessage(extractErrorMessage(err, 'Failed to submit claim.'))
+      setClaimMessage(
+        extractErrorMessage(
+          err,
+          isLostItem ? 'Failed to submit found report.' : 'Failed to submit claim.'
+        )
+      )
     } finally {
       setClaimSubmitting(false)
     }
@@ -605,93 +630,193 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
                 </p>
               </div>
 
-              {/* CLAIM REQUEST FORM */}
-              {selectedItem.type === 'Found Item' &&
-                !selectedItem.isClaimed && (
-                  <div
+              {/* FOUND ITEM CLAIM FORM */}
+              {selectedItem.type === 'Found Item' && !selectedItem.isClaimed && (
+                <div
+                  style={{
+                    marginTop: '20px',
+                    padding: '18px',
+                    border: '1px solid #475569',
+                    borderRadius: '10px'
+                  }}
+                >
+                  <h3>Claim This Item</h3>
+
+                  <p>
+                    Provide details to help the administrator
+                    verify that this item belongs to you.
+                  </p>
+
+                  <label>
+                    Why does this item belong to you?
+                  </label>
+
+                  <textarea
+                    value={claimDetails}
+                    onChange={e => setClaimDetails(e.target.value)}
+                    placeholder="Describe the item and details that can prove ownership..."
+                    rows={4}
+                    disabled={claimSubmitting || claimSubmitted}
                     style={{
-                      marginTop: '20px',
-                      padding: '18px',
-                      border: '1px solid #475569',
-                      borderRadius: '10px'
+                      width: '100%',
+                      padding: '10px',
+                      marginTop: '8px',
+                      marginBottom: '15px',
+                      boxSizing: 'border-box',
+                      resize: 'vertical'
                     }}
-                  >
-                    <h3>Claim This Item</h3>
+                  />
 
-                    <p>
-                      Provide details to help the administrator
-                      verify that this item belongs to you.
+                  <label>
+                    Contact Information (Optional)
+                  </label>
+
+                  <input
+                    type="text"
+                    value={contactInfo}
+                    onChange={e => setContactInfo(e.target.value)}
+                    placeholder="Your contact number or email"
+                    disabled={claimSubmitting || claimSubmitted}
+                    style={{
+                      width: '100%',
+                      padding: '10px',
+                      marginTop: '8px',
+                      marginBottom: '15px',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+
+                  {claimMessage && (
+                    <p
+                      role="status"
+                      style={{
+                        color: claimSubmitted ? '#16a34a' : '#dc2626',
+                        fontWeight: 600
+                      }}
+                    >
+                      {claimMessage}
                     </p>
+                  )}
 
-                    <label>
-                      Why does this item belong to you?
-                    </label>
+                  <button
+                    type="button"
+                    onClick={submitClaim}
+                    disabled={
+                      claimSubmitting ||
+                      claimSubmitted ||
+                      !claimDetails.trim()
+                    }
+                    className="view-item-button"
+                  >
+                    {claimSubmitting
+                      ? 'Submitting...'
+                      : claimSubmitted
+                        ? 'Claim Submitted'
+                        : 'Submit Claim Request'}
+                  </button>
+                </div>
+              )}
 
-                    <textarea
-                      value={claimDetails}
-                      onChange={e => setClaimDetails(e.target.value)}
-                      placeholder="Describe the item and details that can prove ownership..."
-                      rows={4}
-                      disabled={claimSubmitting || claimSubmitted}
-                      style={{
-                        width: '100%',
-                        padding: '10px',
-                        marginTop: '8px',
-                        marginBottom: '15px',
-                        boxSizing: 'border-box',
-                        resize: 'vertical'
-                      }}
-                    />
-
-                    <label>
-                      Contact Information (Optional)
-                    </label>
-
-                    <input
-                      type="text"
-                      value={contactInfo}
-                      onChange={e => setContactInfo(e.target.value)}
-                      placeholder="Your contact number or email"
-                      disabled={claimSubmitting || claimSubmitted}
-                      style={{
-                        width: '100%',
-                        padding: '10px',
-                        marginTop: '8px',
-                        marginBottom: '15px',
-                        boxSizing: 'border-box'
-                      }}
-                    />
-
-                    {claimMessage && (
-                      <p
-                        role="status"
-                        style={{
-                          color: claimSubmitted ? '#16a34a' : '#dc2626',
-                          fontWeight: 600
-                        }}
-                      >
-                        {claimMessage}
-                      </p>
-                    )}
-
+              {/* LOST ITEM "I FOUND THIS" FORM */}
+              {selectedItem.type === 'Lost Item' && !selectedItem.isClaimed && (
+                <div
+                  style={{
+                    marginTop: '20px',
+                    padding: '18px',
+                    border: '1px solid #475569',
+                    borderRadius: '10px'
+                  }}
+                >
+                  {!showActionForm ? (
                     <button
                       type="button"
-                      onClick={submitClaim}
-                      disabled={
-                        claimSubmitting ||
-                        claimSubmitted ||
-                        !claimDetails.trim()
-                      }
+                      onClick={() => {
+                        setShowActionForm(true)
+                        setClaimMessage('')
+                      }}
                       className="view-item-button"
                     >
-                      {claimSubmitting
-                        ? 'Submitting...'
-                        : claimSubmitted
-                          ? 'Claim Submitted'
-                          : 'Submit Claim Request'}
+                      Found
                     </button>
-                  </div>
-                )}
+                  ) : (
+                    <>
+                      <h3>Found This Lost Item?</h3>
+
+                      <p>
+                        Let the admin/owner know where you found it and how to coordinate pickup.
+                      </p>
+
+                      <label>
+                        Where and when did you find this item?
+                      </label>
+
+                      <textarea
+                        value={claimDetails}
+                        onChange={e => setClaimDetails(e.target.value)}
+                        placeholder="Share where you found it, current safekeeping spot, or identifying details..."
+                        rows={4}
+                        disabled={claimSubmitting || claimSubmitted}
+                        style={{
+                          width: '100%',
+                          padding: '10px',
+                          marginTop: '8px',
+                          marginBottom: '15px',
+                          boxSizing: 'border-box',
+                          resize: 'vertical'
+                        }}
+                      />
+
+                      <label>
+                        Contact Information (Optional)
+                      </label>
+
+                      <input
+                        type="text"
+                        value={contactInfo}
+                        onChange={e => setContactInfo(e.target.value)}
+                        placeholder="Your contact number or email"
+                        disabled={claimSubmitting || claimSubmitted}
+                        style={{
+                          width: '100%',
+                          padding: '10px',
+                          marginTop: '8px',
+                          marginBottom: '15px',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+
+                      {claimMessage && (
+                        <p
+                          role="status"
+                          style={{
+                            color: claimSubmitted ? '#16a34a' : '#dc2626',
+                            fontWeight: 600
+                          }}
+                        >
+                          {claimMessage}
+                        </p>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={submitClaim}
+                        disabled={
+                          claimSubmitting ||
+                          claimSubmitted ||
+                          !claimDetails.trim()
+                        }
+                        className="view-item-button"
+                      >
+                        {claimSubmitting
+                          ? 'Submitting...'
+                          : claimSubmitted
+                            ? 'Found Report Submitted'
+                            : 'Mark as Found / Submit'}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
 
               <button
                 type="button"
