@@ -13,6 +13,7 @@ type DisplayItem = {
   type: 'Found Item' | 'Lost Item'
   location: string
   date: string
+  dateValue: string
   description: string
   reporterName: string
   isClaimed: boolean
@@ -53,7 +54,20 @@ function extractErrorMessage(err: unknown, fallback: string): string {
 
 function BrowseItems({ onBack }: BrowseItemsProps) {
   const [searchText, setSearchText] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('All Categories')
+  const [showFilters, setShowFilters] = useState(false)
+
+  const [selectedStatus, setSelectedStatus] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+
+  const [appliedFilters, setAppliedFilters] = useState({
+    status: '',
+    category: '',
+    startDate: '',
+    endDate: '',
+  })
+
   const [selectedItem, setSelectedItem] = useState<DisplayItem | null>(null)
   const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null)
   const [zoomScale, setZoomScale] = useState(1)
@@ -120,6 +134,7 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
         .from('items')
         .select('*')
         .eq('is_claimed', false)
+        .in('status', ['lost', 'found'])
         .order('created_at', { ascending: false })
 
       if (ignore) return
@@ -141,6 +156,9 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
           (item.created_at
             ? new Date(item.created_at).toLocaleDateString()
             : 'No date provided'),
+        dateValue:
+          item.date_lost_found ||
+          (item.created_at ? item.created_at.slice(0, 10) : ''),
         description: item.description || 'No extra details provided.',
         reporterName: item.reporter_name || 'CTU Student',
         isClaimed: false,
@@ -409,27 +427,72 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
   }
 
   // SEARCH AND FILTER
+  // SEARCH AND FILTER
   const cleanSearch = searchText.trim().toLowerCase()
 
   const filteredItems = items.filter((item) => {
+    const matchesStatus =
+      !appliedFilters.status ||
+      (appliedFilters.status === 'lost' && item.type === 'Lost Item') ||
+      (appliedFilters.status === 'found' && item.type === 'Found Item')
+
     const matchesCategory =
-      selectedCategory === 'All Categories' ||
-      item.category === selectedCategory
+      !appliedFilters.category ||
+      item.category === appliedFilters.category
+
+    const matchesStartDate =
+      !appliedFilters.startDate ||
+      item.dateValue >= appliedFilters.startDate
+
+    const matchesEndDate =
+      !appliedFilters.endDate ||
+      item.dateValue <= appliedFilters.endDate
 
     const matchesSearch =
       !cleanSearch ||
       item.name.toLowerCase().includes(cleanSearch) ||
-      (item.location ?? '').toLowerCase().includes(cleanSearch) ||
-      (item.description ?? '').toLowerCase().includes(cleanSearch) ||
-      (item.category ?? '').toLowerCase().includes(cleanSearch) ||
+      item.location.toLowerCase().includes(cleanSearch) ||
+      item.description.toLowerCase().includes(cleanSearch) ||
+      item.category.toLowerCase().includes(cleanSearch) ||
       item.reporterName.toLowerCase().includes(cleanSearch)
 
-    return matchesCategory && matchesSearch
+    return (
+      matchesStatus &&
+      matchesCategory &&
+      matchesStartDate &&
+      matchesEndDate &&
+      matchesSearch
+    )
   })
 
-  return (
-    <div className="browse-page">
+  // APPLY FILTERS
+  function applyFilters() {
+    setAppliedFilters({
+      status: selectedStatus,
+      category: selectedCategory,
+      startDate,
+      endDate,
+    })
+  }
 
+  // CLEAR FILTERS
+  function clearFilters() {
+    setSelectedStatus('')
+    setSelectedCategory('')
+    setStartDate('')
+    setEndDate('')
+
+    setAppliedFilters({
+      status: '',
+      category: '',
+      startDate: '',
+      endDate: '',
+    })
+  }
+
+  return (
+      <div className="browse-page">
+        
       {/* HEADER */}
       <header className="browse-header">
         <h2>CTU FindIT</h2>
@@ -441,636 +504,239 @@ function BrowseItems({ onBack }: BrowseItemsProps) {
 
       <main className="browse-content">
 
+        {/* PAGE TITLE */}
         <h1>Browse Items</h1>
 
         <p className="browse-subtitle">
           View lost and found items reported around the campus.
         </p>
 
-        {/* SEARCH AND CATEGORY FILTER */}
-        <div className="browse-search">
-          <input
-            type="text"
-            placeholder="Search for an item..."
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-          />
 
+        
+<div className="browse-layout">
+
+  {/* SEARCH BAR AND FILTER BUTTON */}
+  <div className="browse-toolbar">
+
+    <div className="browse-search-box">
+      <span className="search-icon">⌕</span>
+      <input
+        type="text"
+        placeholder="Search items, locations, categories..."
+        value={searchText}
+        onChange={(e) => setSearchText(e.target.value)}
+      />
+    </div>
+
+    <button
+      type="button"
+      className={`filter-toggle-button ${showFilters ? 'active' : ''}`}
+      onClick={() => setShowFilters(!showFilters)}
+      aria-expanded={showFilters}
+    >
+      <span>☷</span>
+      Filters
+      <span className="filter-arrow">
+        {showFilters ? '▲' : '▼'}
+      </span>
+    </button>
+
+  </div>
+
+  {/* COLLAPSIBLE FILTER PANEL */}
+  {showFilters && (
+    <div className="browse-filter-panel">
+
+      <div className="browse-filter-heading">
+        <h3>Filter Items</h3>
+        <p>Choose the filters you want to apply.</p>
+      </div>
+
+      <div className="browse-filter-controls">
+
+        {/* STATUS FILTER */}
+        <div className="browse-filter-group">
+          <label htmlFor="statusFilter">Item Status</label>
           <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
+            id="statusFilter"
+            value={selectedStatus}
+            onChange={(e) => setSelectedStatus(e.target.value)}
           >
-            <option>All Categories</option>
-            <option>Electronics</option>
-            <option>Personal Belongings</option>
-            <option>School Supplies</option>
-            <option>Clothing</option>
-            <option>Others</option>
+            <option value="">All Statuses</option>
+            <option value="lost">Lost Items</option>
+            <option value="found">Found Items</option>
           </select>
         </div>
 
-        {/* LOADING AND ERRORS */}
-        {loading && <p>Loading items...</p>}
-
-        {error && (
-          <p className="error-message">
-            Failed to load items: {error}
-          </p>
-        )}
-
-        {!loading && !error && filteredItems.length === 0 && (
-          <p>No items found.</p>
-        )}
-
-        {/* ITEMS GRID */}
-        <div className="items-grid">
-          {!loading &&
-            !error &&
-            filteredItems.map((item) => (
-              <div className="browse-item-card" key={item.id}>
-
-                <span
-                  className={
-                    item.type === 'Lost Item'
-                      ? 'item-type lost'
-                      : 'item-type found'
-                  }
-                >
-                  {item.type}
-                </span>
-
-                <div
-                  className="item-image-container"
-                  onClick={() => {
-                    if (item.imageUrl) {
-                      openLightbox(item.imageUrl, item.name)
-                    }
-                  }}
-                  title={item.imageUrl ? 'Click to view full image' : undefined}
-                  style={{
-                    cursor: item.imageUrl ? 'zoom-in' : 'default',
-                  }}
-                >
-                  {item.imageUrl ? (
-                    <img
-                      src={item.imageUrl}
-                      alt={item.name}
-                      className="item-image"
-                    />
-                  ) : (
-                    <div className="no-image">
-                      No Image Available
-                    </div>
-                  )}
-                </div>
-
-                <h3>{item.name}</h3>
-                <p className="item-category">{item.category}</p>
-                <p>{item.description}</p>
-
-                <div className="item-details">
-                  <p>
-                    <strong>Location:</strong> {item.location}
-                  </p>
-
-                  <p>
-                    <strong>Date:</strong> {item.date}
-                  </p>
-
-                  <p>
-                    <strong>Reported by:</strong> {item.reporterName}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  className="view-item-button"
-                  onClick={() => openItemDetails(item)}
-                >
-                  View Details
-                </button>
-
-              </div>
-            ))}
+        {/* CATEGORY FILTER */}
+        <div className="browse-filter-group">
+          <label htmlFor="categoryFilter">Category</label>
+          <select
+            id="categoryFilter"
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+          >
+            <option value="">All Categories</option>
+            <option value="Electronics">Electronics</option>
+            <option value="Personal Belongings">Personal Belongings</option>
+            <option value="School Supplies">School Supplies</option>
+            <option value="Clothing">Clothing</option>
+            <option value="Others">Others</option>
+          </select>
         </div>
 
-        {/* SELECTED ITEM DETAILS MODAL */}
-        {selectedItem && (
-          <div
-            onClick={() => setSelectedItem(null)}
-            style={{
-              position: 'fixed',
-              inset: 0,
-              background: 'rgba(0, 0, 0, 0.65)',
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              padding: '16px',
-              zIndex: 1000,
-              overflowY: 'auto',
-            }}
-          >
-            <section
-              className="browse-item-card"
-              onClick={(e) => e.stopPropagation()}
+        {/* START DATE */}
+        <div className="browse-filter-group">
+          <label htmlFor="startDate">From Date</label>
+          <input
+            id="startDate"
+            type="date"
+            value={startDate}
+            max={endDate || undefined}
+            onChange={(e) => setStartDate(e.target.value)}
+          />
+        </div>
+
+        {/* END DATE */}
+        <div className="browse-filter-group">
+          <label htmlFor="endDate">To Date</label>
+          <input
+            id="endDate"
+            type="date"
+            value={endDate}
+            min={startDate || undefined}
+            onChange={(e) => setEndDate(e.target.value)}
+          />
+        </div>
+
+      </div>
+
+      {/* FILTER ACTIONS */}
+      <div className="browse-filter-actions">
+        <button
+          type="button"
+          className="apply-filter-button"
+          onClick={() => {
+            applyFilters()
+            setShowFilters(false)
+          }}
+          disabled={Boolean(
+            startDate && endDate && startDate > endDate
+          )}
+        >
+          Apply Filters
+        </button>
+
+        <button
+          type="button"
+          className="clear-filter-button"
+          onClick={clearFilters}
+        >
+          Clear Filters
+        </button>
+      </div>
+
+    </div>
+  )}
+
+  {/* ITEM LISTINGS */}
+  <section className="browse-results">
+
+    <div className="browse-results-heading">
+      <h2>Available Items</h2>
+      <p>{filteredItems.length} item(s) found</p>
+    </div>
+
+    {/* LOADING AND ERRORS */}
+    {loading && <p>Loading items...</p>}
+
+    {error && (
+      <p className="error-message">
+        Failed to load items: {error}
+      </p>
+    )}
+
+    {!loading && !error && filteredItems.length === 0 && (
+      <div className="no-items-message">
+        <h3>No items found</h3>
+        <p>Try changing your search or filter settings.</p>
+      </div>
+    )}
+
+    {/* ITEMS GRID */}
+    <div className="items-grid">
+      {!loading &&
+        !error &&
+        filteredItems.map((item) => (
+          <div className="browse-item-card" key={item.id}>
+
+            <span
+              className={
+                item.type === 'Lost Item'
+                  ? 'item-type lost'
+                  : 'item-type found'
+              }
+            >
+              {item.type}
+            </span>
+
+            <div
+              className="item-image-container"
+              onClick={() => {
+                if (item.imageUrl) {
+                  openLightbox(item.imageUrl, item.name)
+                }
+              }}
+              title={item.imageUrl ? 'Click to view full image' : undefined}
               style={{
-                width: '100%',
-                maxWidth: '560px',
-                maxHeight: '90dvh',
-                overflowY: 'auto',
-                margin: 0,
+                cursor: item.imageUrl ? 'zoom-in' : 'default',
               }}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '12px',
-                  marginBottom: '12px',
-                }}
-              >
-                <h3 style={{ margin: 0 }}>{selectedItem.name}</h3>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedItem(null)}
-                  aria-label="Close modal"
-                  style={{
-                    background: 'transparent',
-                    border: '1px solid #cbd5e1',
-                    borderRadius: '8px',
-                    padding: '6px 12px',
-                    cursor: 'pointer',
-                    color: 'inherit',
-                    fontWeight: 600,
-                  }}
-                >
-                  ✕
-                </button>
-              </div>
-
-              {selectedItem.imageUrl && (
-                <div style={{ position: 'relative', marginBottom: '12px' }}>
-                  <img
-                    src={selectedItem.imageUrl}
-                    alt={selectedItem.name}
-                    onClick={() =>
-                      openLightbox(selectedItem.imageUrl!, selectedItem.name)
-                    }
-                    title="Click to enlarge image"
-                    style={{
-                      width: '100%',
-                      maxHeight: '240px',
-                      objectFit: 'cover',
-                      borderRadius: '10px',
-                      cursor: 'zoom-in',
-                      display: 'block',
-                    }}
-                  />
-                  <span
-                    onClick={() =>
-                      openLightbox(selectedItem.imageUrl!, selectedItem.name)
-                    }
-                    style={{
-                      position: 'absolute',
-                      bottom: '10px',
-                      right: '10px',
-                      background: 'rgba(15, 23, 42, 0.78)',
-                      color: '#f8fafc',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      padding: '4px 10px',
-                      borderRadius: '6px',
-                      cursor: 'zoom-in',
-                    }}
-                  >
-                    🔍 Click to Zoom
-                  </span>
+              {item.imageUrl ? (
+                <img
+                  src={item.imageUrl}
+                  alt={item.name}
+                  className="item-image"
+                />
+              ) : (
+                <div className="no-image">
+                  No Image Available
                 </div>
               )}
+            </div>
 
-              <p className="item-category">
-                {selectedItem.category} • {selectedItem.type}
+            <h3>{item.name}</h3>
+            <p className="item-category">{item.category}</p>
+            <p>{item.description}</p>
+
+            <div className="item-details">
+              <p>
+                <strong>Location:</strong> {item.location}
               </p>
 
-              <p>{selectedItem.description}</p>
+              <p>
+                <strong>Date:</strong> {item.date}
+              </p>
 
-              <div className="item-details">
-                <p>
-                  <strong>Reported by:</strong> {selectedItem.reporterName}
-                </p>
-
-                <p>
-                  <strong>Location:</strong> {selectedItem.location}
-                </p>
-
-                <p>
-                  <strong>Date:</strong> {selectedItem.date}
-                </p>
-
-                <p>
-                  <strong>Status:</strong> Open
-                </p>
-              </div>
-
-              {/* FOUND ITEM CLAIM FORM */}
-              {selectedItem.type === 'Found Item' && !selectedItem.isClaimed && (
-                <div
-                  style={{
-                    marginTop: '20px',
-                    padding: '18px',
-                    border: '1px solid #475569',
-                    borderRadius: '10px'
-                  }}
-                >
-                  <h3>Claim This Item</h3>
-
-                  <p>
-                    Provide details to help the administrator
-                    verify that this item belongs to you.
-                  </p>
-
-                  <label>
-                    Why does this item belong to you?
-                  </label>
-
-                  <textarea
-                    value={claimDetails}
-                    onChange={e => setClaimDetails(e.target.value)}
-                    placeholder="Describe the item and details that can prove ownership..."
-                    rows={4}
-                    disabled={claimSubmitting || claimSubmitted}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      marginTop: '8px',
-                      marginBottom: '15px',
-                      boxSizing: 'border-box',
-                      resize: 'vertical'
-                    }}
-                  />
-
-                  <label>
-                    Contact Information (Optional)
-                  </label>
-
-                  <input
-                    type="text"
-                    value={contactInfo}
-                    onChange={e => setContactInfo(e.target.value)}
-                    placeholder="Your contact number or email"
-                    disabled={claimSubmitting || claimSubmitted}
-                    style={{
-                      width: '100%',
-                      padding: '10px',
-                      marginTop: '8px',
-                      marginBottom: '15px',
-                      boxSizing: 'border-box'
-                    }}
-                  />
-
-                  {claimMessage && (
-                    <p
-                      role="status"
-                      style={{
-                        color: claimSubmitted ? '#16a34a' : '#dc2626',
-                        fontWeight: 600
-                      }}
-                    >
-                      {claimMessage}
-                    </p>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={submitClaim}
-                    disabled={
-                      claimSubmitting ||
-                      claimSubmitted ||
-                      !claimDetails.trim()
-                    }
-                    className="view-item-button"
-                  >
-                    {claimSubmitting
-                      ? 'Submitting...'
-                      : claimSubmitted
-                        ? 'Claim Submitted'
-                        : 'Submit Claim Request'}
-                  </button>
-                </div>
-              )}
-
-              {/* LOST ITEM "I FOUND THIS" FORM */}
-              {selectedItem.type === 'Lost Item' && !selectedItem.isClaimed && (
-                <div
-                  style={{
-                    marginTop: '20px',
-                    padding: '18px',
-                    border: '1px solid #475569',
-                    borderRadius: '10px'
-                  }}
-                >
-                  {!showActionForm ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowActionForm(true)
-                        setClaimMessage('')
-                      }}
-                      className="view-item-button"
-                    >
-                      Found
-                    </button>
-                  ) : (
-                    <>
-                      <h3>Found This Lost Item?</h3>
-
-                      <p>
-                        Let the admin/owner know where you found it and how to coordinate pickup.
-                      </p>
-
-                      <label>
-                        Where and when did you find this item?
-                      </label>
-
-                      <textarea
-                        value={claimDetails}
-                        onChange={e => setClaimDetails(e.target.value)}
-                        placeholder="Share where you found it, current safekeeping spot, or identifying details..."
-                        rows={4}
-                        disabled={claimSubmitting || claimSubmitted}
-                        style={{
-                          width: '100%',
-                          padding: '10px',
-                          marginTop: '8px',
-                          marginBottom: '15px',
-                          boxSizing: 'border-box',
-                          resize: 'vertical'
-                        }}
-                      />
-
-                      <label>
-                        Contact Information (Optional)
-                      </label>
-
-                      <input
-                        type="text"
-                        value={contactInfo}
-                        onChange={e => setContactInfo(e.target.value)}
-                        placeholder="Your contact number or email"
-                        disabled={claimSubmitting || claimSubmitted}
-                        style={{
-                          width: '100%',
-                          padding: '10px',
-                          marginTop: '8px',
-                          marginBottom: '15px',
-                          boxSizing: 'border-box'
-                        }}
-                      />
-
-                      {claimMessage && (
-                        <p
-                          role="status"
-                          style={{
-                            color: claimSubmitted ? '#16a34a' : '#dc2626',
-                            fontWeight: 600
-                          }}
-                        >
-                          {claimMessage}
-                        </p>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={submitClaim}
-                        disabled={
-                          claimSubmitting ||
-                          claimSubmitted ||
-                          !claimDetails.trim()
-                        }
-                        className="view-item-button"
-                      >
-                        {claimSubmitting
-                          ? 'Submitting...'
-                          : claimSubmitted
-                            ? 'Found Report Submitted'
-                            : 'Mark as Found / Submit'}
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
-
-              <button
-                type="button"
-                className="view-item-button"
-                onClick={() => setSelectedItem(null)}
-                style={{ marginTop: '15px' }}
-              >
-                Close Details
-              </button>
-
-            </section>
-          </div>
-        )}
-
-        {/* FULL-SCREEN INTERACTIVE IMAGE LIGHTBOX (WHEEL + PINCH ZOOM + DRAG PAN) */}
-        {lightboxImage && (
-          <div
-            ref={lightboxOverlayRef}
-            onClick={closeLightbox}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseUp}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-            style={{
-              position: 'fixed',
-              inset: 0,
-              background: 'rgba(0, 0, 0, 0.92)',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center',
-              alignItems: 'center',
-              padding: '16px',
-              zIndex: 1200,
-              userSelect: 'none',
-              touchAction: zoomScale > 1 ? 'none' : 'pan-y',
-            }}
-          >
-            {/* TOP CONTROLS BAR */}
-            <div
-              onClick={(e) => e.stopPropagation()}
-              style={{
-                position: 'relative',
-                zIndex: 2,
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'center',
-                alignItems: 'center',
-                gap: '8px',
-                background: 'rgba(30, 41, 59, 0.94)',
-                border: '1px solid rgba(255, 255, 255, 0.16)',
-                padding: '8px 14px',
-                borderRadius: '24px',
-                marginBottom: '12px',
-                maxWidth: '94vw',
-                color: '#f8fafc',
-                fontSize: '13px',
-                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
-              }}
-            >
-              <strong style={{ marginRight: '4px' }}>
-                {lightboxImage.title}
-              </strong>
-
-              <button
-                type="button"
-                onClick={() => applyZoom(zoomScale - 0.25)}
-                disabled={zoomScale <= MIN_ZOOM}
-                title="Zoom Out (-)"
-                style={{
-                  background: '#334155',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '6px',
-                  padding: '4px 10px',
-                  cursor: zoomScale <= MIN_ZOOM ? 'not-allowed' : 'pointer',
-                  opacity: zoomScale <= MIN_ZOOM ? 0.45 : 1,
-                  fontWeight: 700,
-                }}
-              >
-                −
-              </button>
-
-              <span style={{ minWidth: '48px', textAlign: 'center', fontWeight: 600 }}>
-                {Math.round(zoomScale * 100)}%
-              </span>
-
-              <button
-                type="button"
-                onClick={() => applyZoom(zoomScale + 0.25)}
-                disabled={zoomScale >= MAX_ZOOM}
-                title="Zoom In (+)"
-                style={{
-                  background: '#334155',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '6px',
-                  padding: '4px 10px',
-                  cursor: zoomScale >= MAX_ZOOM ? 'not-allowed' : 'pointer',
-                  opacity: zoomScale >= MAX_ZOOM ? 0.45 : 1,
-                  fontWeight: 700,
-                }}
-              >
-                +
-              </button>
-
-              {zoomScale !== 1 && (
-                <button
-                  type="button"
-                  onClick={resetZoom}
-                  title="Reset to 100% (0)"
-                  style={{
-                    background: '#475569',
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: '6px',
-                    padding: '4px 10px',
-                    cursor: 'pointer',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                  }}
-                >
-                  Reset
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={closeLightbox}
-                aria-label="Close image zoom"
-                title="Close (Esc)"
-                style={{
-                  background: '#dc2626',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '6px',
-                  padding: '4px 10px',
-                  cursor: 'pointer',
-                  fontWeight: 700,
-                  marginLeft: '2px',
-                }}
-              >
-                ✕
-              </button>
+              <p>
+                <strong>Reported by:</strong> {item.reporterName}
+              </p>
             </div>
 
-            {/* ZOOMABLE & DRAGGABLE IMAGE STAGE */}
-            <div
-              onClick={(e) => e.stopPropagation()}
-              style={{
-                width: '92vw',
-                height: '74dvh',
-                overflow: 'hidden',
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                borderRadius: '12px',
-              }}
+            <button
+              type="button"
+              className="view-item-button"
+              onClick={() => openItemDetails(item)}
             >
-              <img
-                src={lightboxImage.url}
-                alt={lightboxImage.title}
-                draggable={false}
-                onMouseDown={handleMouseDown}
-                onClick={() => {
-                  if (didDragRef.current) {
-                    didDragRef.current = false
-                    return
-                  }
-                  if (zoomScale === 1) {
-                    applyZoom(2)
-                  } else {
-                    resetZoom()
-                  }
-                }}
-                style={{
-                  maxWidth: '88vw',
-                  maxHeight: '72dvh',
-                  objectFit: 'contain',
-                  borderRadius: '10px',
-                  transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${zoomScale})`,
-                  transformOrigin: 'center center',
-                  transition: isDragging ? 'none' : 'transform 0.12s ease-out',
-                  cursor:
-                    zoomScale > 1
-                      ? isDragging
-                        ? 'grabbing'
-                        : 'grab'
-                      : 'zoom-in',
-                  display: 'block',
-                }}
-              />
-            </div>
+              View Details
+            </button>
 
-            {/* HELPER HINT */}
-            <span
-              onClick={(e) => e.stopPropagation()}
-              style={{
-                marginTop: '10px',
-                color: '#94a3b8',
-                fontSize: '12px',
-                textAlign: 'center',
-                maxWidth: '92vw',
-              }}
-            >
-              Scroll wheel or pinch to zoom (50%–400%) • Drag to move when zoomed • Click to toggle 200%
-            </span>
           </div>
-        )}
+        ))}
+    </div>
+
+  </section>
+</div>
 
       </main>
     </div>
