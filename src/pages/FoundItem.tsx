@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import './FoundItem.css'
@@ -22,6 +21,8 @@ function FoundItem({ onBack }: FoundItemProps) {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+
+    const form = e.currentTarget
 
     setError('')
     setSuccess('')
@@ -97,7 +98,7 @@ function FoundItem({ onBack }: FoundItemProps) {
       setContactInfo('')
       setPhoto(null)
 
-      e.currentTarget.reset()
+      form.reset()
     } catch (err) {
       setError(
         err instanceof Error
