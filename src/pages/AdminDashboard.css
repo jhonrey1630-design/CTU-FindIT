@@ -450,6 +450,7 @@
 }
 
 .claim-card,
+.claims-summary-card,
 .claim-stat-card,
 .claims-card,
 .claims-stat-card {
@@ -461,6 +462,7 @@
 }
 
 .claim-card:hover,
+.claims-summary-card:hover,
 .claim-stat-card:hover,
 .claims-card:hover,
 .claims-stat-card:hover {
@@ -516,6 +518,7 @@ body.dark-mode .admin-analytics .admin-content-card {
 }
 
 body.dark-mode .claim-card:hover,
+body.dark-mode .claims-summary-card:hover,
 body.dark-mode .claim-stat-card:hover,
 body.dark-mode .claims-card:hover,
 body.dark-mode .claims-stat-card:hover {
@@ -681,6 +684,7 @@ body.dark-mode .feedback-card {
   .admin-logout,
   .admin-content-card button,
   .claim-card,
+  .claims-summary-card,
   .claim-stat-card,
   .claims-card,
   .claims-stat-card {
@@ -691,6 +695,7 @@ body.dark-mode .feedback-card {
   .admin-content-card:hover,
   .admin-header:hover,
   .claim-card:hover,
+  .claims-summary-card:hover,
   .claim-stat-card:hover,
   .claims-card:hover,
   .claims-stat-card:hover {
