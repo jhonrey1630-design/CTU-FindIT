@@ -4,9 +4,10 @@ import './FoundItem.css'
 
 type FoundItemProps = {
   onBack: () => void
+  onSubmitted: () => void
 }
 
-function FoundItem({ onBack }: FoundItemProps) {
+function FoundItem({ onBack, onSubmitted }: FoundItemProps) {
   const [itemName, setItemName] = useState('')
   const [category, setCategory] = useState('')
   const [description, setDescription] = useState('')
@@ -138,7 +139,7 @@ function FoundItem({ onBack }: FoundItemProps) {
         return
       }
 
-      setSuccess('Found item reported successfully!')
+      setSuccess('')
 
       setItemName('')
       setCategory('')
@@ -149,6 +150,8 @@ function FoundItem({ onBack }: FoundItemProps) {
 
       form.reset()
       setContactInfo(defaultContact)
+
+      onSubmitted()
     } catch (err) {
       setError(
         err instanceof Error

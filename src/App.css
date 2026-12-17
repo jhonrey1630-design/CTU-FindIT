@@ -471,3 +471,138 @@ body.dark-mode footer {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* =====================================
+   LOST ITEM SUCCESS POPUP
+===================================== */
+
+.lost-success-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  animation: lostOverlayFade 0.25s ease;
+}
+
+.lost-success-modal {
+  width: 100%;
+  max-width: 420px;
+  padding: 35px 30px;
+  background: #ffffff;
+  border-radius: 18px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  animation: lostModalAppear 0.3s ease;
+}
+
+.lost-success-icon {
+  width: 75px;
+  height: 75px;
+  margin: 0 auto 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #16a34a;
+  font-size: 38px;
+  font-weight: bold;
+}
+
+.lost-success-modal h2 {
+  color: #123b65;
+  font-size: 23px;
+  margin-bottom: 12px;
+}
+
+.lost-success-modal p {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 25px;
+}
+
+.lost-success-modal button {
+  width: 100%;
+  padding: 13px 20px;
+  border: none;
+  border-radius: 9px;
+  background: #123b65;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.lost-success-modal button:hover {
+  background: #2563eb;
+  transform: translateY(-2px);
+}
+
+/* DARK MODE */
+
+.lost-success-modal.dark {
+  background: #1f2937;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.lost-success-modal.dark h2 {
+  color: #93c5fd;
+}
+
+.lost-success-modal.dark p {
+  color: #cbd5e1;
+}
+
+.lost-success-modal.dark .lost-success-icon {
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+}
+
+/* ANIMATIONS */
+
+@keyframes lostOverlayFade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lostModalAppear {
+  from {
+    opacity: 0;
+    transform: scale(0.85) translateY(15px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 480px) {
+  .lost-success-modal {
+    padding: 30px 22px;
+  }
+
+  .lost-success-modal h2 {
+    font-size: 21px;
+  }
+
+  .lost-success-modal p {
+    font-size: 13px;
+  }
+}

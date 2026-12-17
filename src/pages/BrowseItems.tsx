@@ -813,7 +813,9 @@ function BrowseItems({
 
                     <h3>{item.name}</h3>
                     <p className="item-category">{item.category}</p>
-                    <p>{item.description}</p>
+                    <p className="item-description-preview">
+                      {item.description}
+                    </p>
 
                     <div className="item-details">
                       <p>

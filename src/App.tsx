@@ -149,6 +149,8 @@ function App() {
   const [lostImagePreview, setLostImagePreview] = useState("");
   const [lostMessage, setLostMessage] = useState("");
   const [lostError, setLostError] = useState("");
+  const [showLostSuccess, setShowLostSuccess] = useState(false);
+  const [showFoundSuccess, setShowFoundSuccess] = useState(false);
   const [isSubmittingLost, setIsSubmittingLost] = useState(false);
   const lostFileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -266,7 +268,7 @@ function App() {
         return;
       }
 
-      setLostMessage("Lost item reported successfully!");
+      setLostMessage("");
 
       setLostTitle("");
       setLostCategory("Personal Belongings");
@@ -274,6 +276,9 @@ function App() {
       setLostDate("");
       setLostDetails("");
       removeLostImage();
+
+      setShowLostSuccess(true);
+      setPage("browse-items");
 
     } catch (error) {
       console.error("Lost item submission error:", error);
@@ -319,7 +324,9 @@ function App() {
           >
             Logout
           </button>
-        </div>
+                </div>
+
+        
       </div>
     );
   }
@@ -370,6 +377,7 @@ function App() {
         onReportLost={() => {
           setLostError("");
           setLostMessage("");
+          setShowLostSuccess(false);
           setPage("lost-item");
         }}
         onReportFound={() => setPage("found-item")}
@@ -528,8 +536,39 @@ function App() {
                 ? "Submitting..."
                 : "Submit Lost Item Report"}
             </button>
-          </form>
+                    </form>
         </div>
+
+        {/* LOST ITEM SUCCESS POPUP */}
+        {showLostSuccess && (
+          <div className="lost-success-overlay">
+            <div
+              className={`lost-success-modal ${darkMode ? "dark" : ""}`}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="lost-success-title"
+            >
+              <div className="lost-success-icon">✓</div>
+
+              <h2 id="lost-success-title">
+                Lost Item Report Submitted!
+              </h2>
+
+              <p>
+                Your lost item has been successfully reported.
+                Other CTU Danao students can now view your report
+                and help you find your missing belongings.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setShowLostSuccess(false)}
+              >
+                Okay, Got It
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
@@ -537,18 +576,86 @@ function App() {
   // Report Found Item page
   if (page === "found-item" && userRole === "student") {
     return (
-      <FoundItem onBack={() => setPage("dashboard")} />
+      <FoundItem
+        onBack={() => setPage("dashboard")}
+        onSubmitted={() => {
+          setShowFoundSuccess(true);
+          setPage("browse-items");
+        }}
+      />
     );
   }
 
   // Browse Items page
+  // Browse Items page
   if (page === "browse-items" && userRole === "student") {
     return (
-      <BrowseItems
-        onBack={() => setPage("dashboard")}
-        darkMode={darkMode}
-        onToggleDarkMode={() => setDarkMode(!darkMode)}
-      />
+      <>
+        <BrowseItems
+          onBack={() => setPage("dashboard")}
+          darkMode={darkMode}
+          onToggleDarkMode={() => setDarkMode(!darkMode)}
+        />
+
+        {showLostSuccess && (
+          <div className="lost-success-overlay">
+            <div
+              className={`lost-success-modal ${darkMode ? "dark" : ""}`}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="lost-success-title"
+            >
+              <div className="lost-success-icon">✓</div>
+
+              <h2 id="lost-success-title">
+                Lost Item Report Submitted!
+              </h2>
+
+              <p>
+                Your lost item has been successfully reported.
+                You can now browse the reported items.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setShowLostSuccess(false)}
+              >
+                Okay, Got It
+              </button>
+            </div>
+          </div>
+        )}
+
+        {showFoundSuccess && (
+        <div className="lost-success-overlay">
+          <div
+            className={`lost-success-modal ${darkMode ? "dark" : ""}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="found-success-title"
+          >
+            <div className="lost-success-icon">✓</div>
+
+            <h2 id="found-success-title">
+              Found Item Report Submitted!
+            </h2>
+
+            <p>
+              Thank you for reporting this found item!
+              Other CTU Danao students can now view your report
+              and hopefully recover their missing belongings.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setShowFoundSuccess(false)}
+            >
+              Okay, Got It
+            </button>
+          </div>
+        </div>
+      )}
+      </>
     );
   }
 

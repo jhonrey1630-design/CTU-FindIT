@@ -304,10 +304,9 @@
 
 .items-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 280px));
-  justify-content: start;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
-  gap: 24px;
+  gap: 16px;
 }
 
 .browse-item-card {
@@ -315,6 +314,7 @@
   flex-direction: column;
   gap: 8px;
   width: 100%;
+  height: 100%;
   min-width: 0;
   padding: 16px;
   box-sizing: border-box;
@@ -422,7 +422,7 @@
 
 .view-item-button {
   width: 100%;
-  margin-top: 8px;
+  margin-top: auto;
   padding: 12px;
   background: #2563eb;
   color: white;
@@ -857,13 +857,13 @@ body.dark-mode .claim-error-message {
    11. RESPONSIVE DESIGN
 ========================================== */
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   .browse-filter-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .items-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 280px));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -902,8 +902,7 @@ body.dark-mode .claim-error-message {
   }
 
   .items-grid {
-    grid-template-columns: minmax(0, 280px);
-    justify-content: center;
+    grid-template-columns: 1fr;
   }
 
   .browse-results-heading {
@@ -938,4 +937,19 @@ body.dark-mode .claim-error-message {
   .browse-header-actions {
     gap: 8px;
   }
+}
+
+/* Collapsed item description */
+/* Collapsed item description */
+.item-description-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.5;
+  min-height: 4.5em;
+  max-height: 4.5em;
+  overflow-wrap: anywhere;
 }
