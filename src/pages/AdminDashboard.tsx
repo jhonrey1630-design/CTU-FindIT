@@ -53,6 +53,37 @@ const secondaryButtonStyle: React.CSSProperties = {
   fontWeight: 500,
 };
 
+function ThemeIcon({ darkMode }: { darkMode: boolean }) {
+  return darkMode ? (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="#fbbf24"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+    </svg>
+  ) : (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+    </svg>
+  );
+}
+
 function AdminDashboard({
   onLogout,
   darkMode,
@@ -635,8 +666,14 @@ function AdminDashboard({
               className="admin-theme-toggle"
               onClick={onToggleDarkMode}
               title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
             >
-              {darkMode ? "☀️ Light" : "🌙 Dark"}
+              <ThemeIcon darkMode={darkMode} />
+              {darkMode ? "Light" : "Dark"}
             </button>
             <span>{adminName}</span>
             <div className="admin-avatar">
@@ -698,107 +735,109 @@ function AdminDashboard({
                 ) : (
                   <div className="admin-chart">
                     <svg viewBox="0 0 600 230" width="100%">
-                    {(() => {
-                      const maxCount = Math.max(
-                        0,
-                        ...dailyLostReports.map((item) => item.count)
-                      );
+                      {(() => {
+                        const maxCount = Math.max(
+                          0,
+                          ...dailyLostReports.map((item) => item.count),
+                        );
 
-                      // Round the Y-axis maximum up to a multiple of 4.
-                      const yAxisMax = Math.max(4, Math.ceil(maxCount / 4) * 4);
+                        // Round the Y-axis maximum up to a multiple of 4.
+                        const yAxisMax = Math.max(
+                          4,
+                          Math.ceil(maxCount / 4) * 4,
+                        );
 
-                      const chartHeight = 160;
-                      const chartWidth = 520;
+                        const chartHeight = 160;
+                        const chartWidth = 520;
 
-                      const getY = (count: number) =>
-                        180 - (count / yAxisMax) * chartHeight;
+                        const getY = (count: number) =>
+                          180 - (count / yAxisMax) * chartHeight;
 
-                      const points = dailyLostReports
-                        .map((item, index) => {
-                          const x = 45 + index * (chartWidth / 6);
-                          const y = getY(item.count);
-
-                          return `${x},${y}`;
-                        })
-                        .join(" ");
-
-                      return (
-                        <>
-                          {/* Y-AXIS GRIDLINES AND LABELS */}
-                          {[0, 1, 2, 3, 4].map((index) => {
-                            const value = yAxisMax * (4 - index) / 4;
-                            const y = 20 + index * 40;
-
-                            return (
-                              <g key={index}>
-                                <line
-                                  x1="45"
-                                  y1={y}
-                                  x2="565"
-                                  y2={y}
-                                  stroke="#e2e8f0"
-                                  strokeDasharray="4"
-                                />
-
-                                <text
-                                  x="30"
-                                  y={y + 4}
-                                  textAnchor="end"
-                                  fontSize="11"
-                                  fill="#64748b"
-                                >
-                                  {value}
-                                </text>
-                              </g>
-                            );
-                          })}
-
-                          {/* LINE GRAPH */}
-                          <polyline
-                            points={points}
-                            fill="none"
-                            stroke="#3288bb"
-                            strokeWidth="3"
-                            strokeLinejoin="round"
-                            strokeLinecap="round"
-                          />
-
-                          {/* DATA POINTS */}
-                          {dailyLostReports.map((item, index) => {
+                        const points = dailyLostReports
+                          .map((item, index) => {
                             const x = 45 + index * (chartWidth / 6);
                             const y = getY(item.count);
 
-                            return (
-                              <g key={item.label}>
-                                <circle cx={x} cy={y} r="5" fill="#3288bb" />
+                            return `${x},${y}`;
+                          })
+                          .join(" ");
 
-                                <text
-                                  x={x}
-                                  y={y - 12}
-                                  textAnchor="middle"
-                                  fontSize="11"
-                                  fill={darkMode ? "#f1f5f9" : "#173b57"}
-                                  fontWeight="bold"
-                                >
-                                  {item.count}
-                                </text>
+                        return (
+                          <>
+                            {/* Y-AXIS GRIDLINES AND LABELS */}
+                            {[0, 1, 2, 3, 4].map((index) => {
+                              const value = (yAxisMax * (4 - index)) / 4;
+                              const y = 20 + index * 40;
 
-                                <text
-                                  x={x}
-                                  y="205"
-                                  textAnchor="middle"
-                                  fontSize="11"
-                                  fill="#64748b"
-                                >
-                                  {item.label}
-                                </text>
-                              </g>
-                            );
-                          })}
-                        </>
-                      );
-                    })()}
+                              return (
+                                <g key={index}>
+                                  <line
+                                    x1="45"
+                                    y1={y}
+                                    x2="565"
+                                    y2={y}
+                                    stroke="#e2e8f0"
+                                    strokeDasharray="4"
+                                  />
 
+                                  <text
+                                    x="30"
+                                    y={y + 4}
+                                    textAnchor="end"
+                                    fontSize="11"
+                                    fill="#64748b"
+                                  >
+                                    {value}
+                                  </text>
+                                </g>
+                              );
+                            })}
+
+                            {/* LINE GRAPH */}
+                            <polyline
+                              points={points}
+                              fill="none"
+                              stroke="#3288bb"
+                              strokeWidth="3"
+                              strokeLinejoin="round"
+                              strokeLinecap="round"
+                            />
+
+                            {/* DATA POINTS */}
+                            {dailyLostReports.map((item, index) => {
+                              const x = 45 + index * (chartWidth / 6);
+                              const y = getY(item.count);
+
+                              return (
+                                <g key={item.label}>
+                                  <circle cx={x} cy={y} r="5" fill="#3288bb" />
+
+                                  <text
+                                    x={x}
+                                    y={y - 12}
+                                    textAnchor="middle"
+                                    fontSize="11"
+                                    fill={darkMode ? "#f1f5f9" : "#173b57"}
+                                    fontWeight="bold"
+                                  >
+                                    {item.count}
+                                  </text>
+
+                                  <text
+                                    x={x}
+                                    y="205"
+                                    textAnchor="middle"
+                                    fontSize="11"
+                                    fill="#64748b"
+                                  >
+                                    {item.label}
+                                  </text>
+                                </g>
+                              );
+                            })}
+                          </>
+                        );
+                      })()}
                     </svg>
                   </div>
                 )}
@@ -1450,11 +1489,15 @@ function AdminDashboard({
                 <button
                   type="button"
                   onClick={onToggleDarkMode}
-                  style={secondaryButtonStyle}
+                  style={{
+                    ...secondaryButtonStyle,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
                 >
-                  {darkMode
-                    ? "☀️ Switch to Light Mode"
-                    : "🌙 Switch to Dark Mode"}
+                  <ThemeIcon darkMode={darkMode} />
+                  {darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
                 </button>
               </div>
             </section>

@@ -1,520 +1,482 @@
-import { useEffect, useRef, useState } from 'react'
-import { supabase } from '../lib/supabase'
-import './BrowseItems.css'
+import { useEffect, useRef, useState } from "react";
+import { supabase } from "../lib/supabase";
+import "./BrowseItems.css";
 
 type BrowseItemsProps = {
-  onBack: () => void
-  darkMode: boolean
-  onToggleDarkMode: () => void
-}
+  onBack: () => void;
+  darkMode: boolean;
+  onToggleDarkMode: () => void;
+};
 
 type DisplayItem = {
-  id: string
-  name: string
-  category: string
-  type: 'Found Item' | 'Lost Item'
-  location: string
-  date: string
-  dateValue: string
-  description: string
-  reporterName: string
-  isClaimed: boolean
-  imageUrl?: string
-}
+  id: string;
+  name: string;
+  category: string;
+  type: "Found Item" | "Lost Item";
+  location: string;
+  date: string;
+  dateValue: string;
+  description: string;
+  reporterName: string;
+  isClaimed: boolean;
+  imageUrl?: string;
+};
 
 type LightboxImage = {
-  url: string
-  title: string
-}
+  url: string;
+  title: string;
+};
 
-const MIN_ZOOM = 0.5
-const MAX_ZOOM = 4.0
-
-const ITEMS_PER_PAGE = 8
-
-function getPageNumbers(currentPage: number, totalPages: number) {
-  const pages = new Set<number>([
-    1,
-    totalPages,
-    currentPage - 1,
-    currentPage,
-    currentPage + 1,
-  ])
-
-  const validPages = [...pages]
-    .filter((page) => page >= 1 && page <= totalPages)
-    .sort((a, b) => a - b)
-
-  const result: (number | '...')[] = []
-
-  validPages.forEach((page, index) => {
-    if (index > 0 && page - validPages[index - 1] > 1) {
-      result.push('...')
-    }
-
-    result.push(page)
-  })
-
-  return result
-}
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 4.0;
 
 function getTouchDistance(touches: React.TouchList) {
-  const [a, b] = [touches[0], touches[1]]
-  return Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY)
+  const [a, b] = [touches[0], touches[1]];
+  return Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
 }
 
 function extractErrorMessage(err: unknown, fallback: string): string {
-  if (!err) return fallback
+  if (!err) return fallback;
 
   if (err instanceof Error && err.message) {
-    return err.message
+    return err.message;
   }
 
-  if (typeof err === 'object') {
+  if (typeof err === "object") {
     const record = err as {
-      message?: unknown
-      details?: unknown
-      code?: unknown
-    }
+      message?: unknown;
+      details?: unknown;
+      code?: unknown;
+    };
 
     const msg =
-      typeof record.message === 'string' && record.message.trim()
+      typeof record.message === "string" && record.message.trim()
         ? record.message.trim()
-        : ''
+        : "";
 
     const details =
-      typeof record.details === 'string' && record.details.trim()
+      typeof record.details === "string" && record.details.trim()
         ? record.details.trim()
-        : ''
+        : "";
 
     const code =
-      typeof record.code === 'string' && record.code.trim()
+      typeof record.code === "string" && record.code.trim()
         ? `[${record.code.trim()}] `
-        : ''
+        : "";
 
     if (msg && details && !msg.includes(details)) {
-      return `${code}${msg} (${details})`
+      return `${code}${msg} (${details})`;
     }
 
     if (msg) {
-      return `${code}${msg}`
+      return `${code}${msg}`;
     }
   }
 
-  return fallback
+  return fallback;
 }
 
-function BrowseItems({
-  onBack,
-  darkMode,
-  onToggleDarkMode,
-}: BrowseItemsProps) {
-  const [searchText, setSearchText] = useState('')
-  const [showFilters, setShowFilters] = useState(false)
+function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
+  const [searchText, setSearchText] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
 
-  const [selectedStatus, setSelectedStatus] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('')
-  const [startDate, setStartDate] = useState('')
-  const [endDate, setEndDate] = useState('')
-
-  const [currentPage, setCurrentPage] = useState(1)
+  const [selectedStatus, setSelectedStatus] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
   const [appliedFilters, setAppliedFilters] = useState({
-    status: '',
-    category: '',
-    startDate: '',
-    endDate: '',
-  })
+    status: "",
+    category: "",
+    startDate: "",
+    endDate: "",
+  });
 
-  const [selectedItem, setSelectedItem] = useState<DisplayItem | null>(null)
-  const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null)
-  const [zoomScale, setZoomScale] = useState(1)
-  const [panOffset, setPanOffset] = useState({ x: 0, y: 0 })
-  const [isDragging, setIsDragging] = useState(false)
+  const [selectedItem, setSelectedItem] = useState<DisplayItem | null>(null);
+  const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(
+    null,
+  );
+  const [zoomScale, setZoomScale] = useState(1);
+  const [panOffset, setPanOffset] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
 
-  const [items, setItems] = useState<DisplayItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [items, setItems] = useState<DisplayItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const [defaultContact, setDefaultContact] = useState('')
+  const [defaultContact, setDefaultContact] = useState("");
 
-  const [showActionForm, setShowActionForm] = useState(false)
-  const [claimDetails, setClaimDetails] = useState('')
-  const [contactInfo, setContactInfo] = useState('')
-  const [claimSubmitting, setClaimSubmitting] = useState(false)
-  const [claimMessage, setClaimMessage] = useState('')
-  const [claimSubmitted, setClaimSubmitted] = useState(false)
+  const [showActionForm, setShowActionForm] = useState(false);
+  const [claimDetails, setClaimDetails] = useState("");
+  const [contactInfo, setContactInfo] = useState("");
+  const [claimSubmitting, setClaimSubmitting] = useState(false);
+  const [claimMessage, setClaimMessage] = useState("");
+  const [claimSubmitted, setClaimSubmitted] = useState(false);
 
-  const lightboxOverlayRef = useRef<HTMLDivElement | null>(null)
-  const dragStartRef = useRef({ x: 0, y: 0 })
-  const didDragRef = useRef(false)
-  const pinchStartDistRef = useRef<number | null>(null)
-  const pinchStartZoomRef = useRef<number>(1)
+  const lightboxOverlayRef = useRef<HTMLDivElement | null>(null);
+  const dragStartRef = useRef({ x: 0, y: 0 });
+  const didDragRef = useRef(false);
+  const pinchStartDistRef = useRef<number | null>(null);
+  const pinchStartZoomRef = useRef<number>(1);
 
   useEffect(() => {
-    let ignore = false
+    let ignore = false;
 
     async function loadCurrentUserContact() {
       const {
         data: { user },
-      } = await supabase.auth.getUser()
+      } = await supabase.auth.getUser();
 
-      if (!user || ignore) return
+      if (!user || ignore) return;
 
       const { data: profile } = await supabase
-        .from('profiles')
-        .select('email')
-        .eq('id', user.id)
-        .maybeSingle()
+        .from("profiles")
+        .select("email")
+        .eq("id", user.id)
+        .maybeSingle();
 
-      if (ignore) return
+      if (ignore) return;
 
-      const resolvedContact = profile?.email || user.email || ''
-      setDefaultContact(resolvedContact)
+      const resolvedContact = profile?.email || user.email || "";
+      setDefaultContact(resolvedContact);
     }
 
-    void loadCurrentUserContact()
+    void loadCurrentUserContact();
 
     return () => {
-      ignore = true
-    }
-  }, [])
+      ignore = true;
+    };
+  }, []);
 
   useEffect(() => {
-    let ignore = false
+    let ignore = false;
 
     async function fetchItems() {
       const { data, error } = await supabase
-        .from('items')
-        .select('*')
-        .eq('is_claimed', false)
-        .in('status', ['lost', 'found'])
-        .order('created_at', { ascending: false })
+        .from("items")
+        .select("*")
+        .eq("is_claimed", false)
+        .in("status", ["lost", "found"])
+        .order("created_at", { ascending: false });
 
-      if (ignore) return
+      if (ignore) return;
 
       if (error) {
-        setError(error.message)
-        setLoading(false)
-        return
+        setError(error.message);
+        setLoading(false);
+        return;
       }
 
       const formattedItems: DisplayItem[] = (data || []).map((item) => ({
         id: item.id,
         name: item.item_name,
-        category: item.category || 'Others',
-        type: item.status === 'lost' ? 'Lost Item' : 'Found Item',
-        location: item.location || 'Not specified',
+        category: item.category || "Others",
+        type: item.status === "lost" ? "Lost Item" : "Found Item",
+        location: item.location || "Not specified",
         date:
           item.date_lost_found ||
           (item.created_at
             ? new Date(item.created_at).toLocaleDateString()
-            : 'No date provided'),
+            : "No date provided"),
         dateValue:
           item.date_lost_found ||
-          (item.created_at ? item.created_at.slice(0, 10) : ''),
-        description: item.description || 'No extra details provided.',
-        reporterName: item.reporter_name || 'CTU Student',
+          (item.created_at ? item.created_at.slice(0, 10) : ""),
+        description: item.description || "No extra details provided.",
+        reporterName: item.reporter_name || "CTU Student",
         isClaimed: false,
-        imageUrl: item.image_url || '',
-      }))
+        imageUrl: item.image_url || "",
+      }));
 
-      setItems(formattedItems)
+      setItems(formattedItems);
 
       setSelectedItem((current) =>
         current && formattedItems.some((item) => item.id === current.id)
           ? current
-          : null
-      )
+          : null,
+      );
 
-      setLoading(false)
+      setLoading(false);
     }
 
-    void fetchItems()
+    void fetchItems();
 
     const channel = supabase
-      .channel('browse-items-realtime')
+      .channel("browse-items-realtime")
       .on(
-        'postgres_changes',
+        "postgres_changes",
         {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'items',
+          event: "UPDATE",
+          schema: "public",
+          table: "items",
         },
         () => {
-          void fetchItems()
-        }
+          void fetchItems();
+        },
       )
-      .subscribe()
+      .subscribe();
 
     return () => {
-      ignore = true
-      void supabase.removeChannel(channel)
-    }
-  }, [])
+      ignore = true;
+      void supabase.removeChannel(channel);
+    };
+  }, []);
 
   useEffect(() => {
-    if (!selectedItem && !lightboxImage) return
+    if (!selectedItem && !lightboxImage) return;
 
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         if (lightboxImage) {
-          closeLightbox()
+          closeLightbox();
         } else if (selectedItem) {
-          setSelectedItem(null)
+          setSelectedItem(null);
         }
       } else if (lightboxImage) {
-        if (e.key === '+' || e.key === '=') {
-          applyZoom(zoomScale + 0.25)
-        } else if (e.key === '-') {
-          applyZoom(zoomScale - 0.25)
-        } else if (e.key === '0') {
-          resetZoom()
+        if (e.key === "+" || e.key === "=") {
+          applyZoom(zoomScale + 0.25);
+        } else if (e.key === "-") {
+          applyZoom(zoomScale - 0.25);
+        } else if (e.key === "0") {
+          resetZoom();
         }
       }
     }
 
-    window.addEventListener('keydown', handleKeyDown)
+    window.addEventListener("keydown", handleKeyDown);
 
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selectedItem, lightboxImage, zoomScale])
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedItem, lightboxImage, zoomScale]);
 
   useEffect(() => {
-    const overlay = lightboxOverlayRef.current
+    const overlay = lightboxOverlayRef.current;
 
-    if (!lightboxImage || !overlay) return
+    if (!lightboxImage || !overlay) return;
 
     function handleWheel(e: WheelEvent) {
-      e.preventDefault()
+      e.preventDefault();
 
-      const delta = -e.deltaY * 0.0015
+      const delta = -e.deltaY * 0.0015;
 
       setZoomScale((prev) => {
         const next = Math.min(
           MAX_ZOOM,
-          Math.max(MIN_ZOOM, +(prev + delta).toFixed(2))
-        )
+          Math.max(MIN_ZOOM, +(prev + delta).toFixed(2)),
+        );
 
         if (next <= 1) {
-          setPanOffset({ x: 0, y: 0 })
+          setPanOffset({ x: 0, y: 0 });
         }
 
-        return next
-      })
+        return next;
+      });
     }
 
-    overlay.addEventListener('wheel', handleWheel, { passive: false })
+    overlay.addEventListener("wheel", handleWheel, { passive: false });
 
-    return () => overlay.removeEventListener('wheel', handleWheel)
-  }, [lightboxImage])
+    return () => overlay.removeEventListener("wheel", handleWheel);
+  }, [lightboxImage]);
 
   function applyZoom(target: number) {
-    const clamped = Math.min(
-      MAX_ZOOM,
-      Math.max(MIN_ZOOM, +target.toFixed(2))
-    )
+    const clamped = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, +target.toFixed(2)));
 
-    setZoomScale(clamped)
+    setZoomScale(clamped);
 
     if (clamped <= 1) {
-      setPanOffset({ x: 0, y: 0 })
+      setPanOffset({ x: 0, y: 0 });
     }
   }
 
   function resetZoom() {
-    setZoomScale(1)
-    setPanOffset({ x: 0, y: 0 })
+    setZoomScale(1);
+    setPanOffset({ x: 0, y: 0 });
   }
 
   function openLightbox(url: string, title: string) {
-    resetZoom()
-    setLightboxImage({ url, title })
+    resetZoom();
+    setLightboxImage({ url, title });
   }
 
   function closeLightbox() {
-    setLightboxImage(null)
-    resetZoom()
-    setIsDragging(false)
-    pinchStartDistRef.current = null
+    setLightboxImage(null);
+    resetZoom();
+    setIsDragging(false);
+    pinchStartDistRef.current = null;
   }
 
   function handleMouseDown(e: React.MouseEvent) {
-    if (zoomScale <= 1) return
+    if (zoomScale <= 1) return;
 
-    e.preventDefault()
-    setIsDragging(true)
-    didDragRef.current = false
+    e.preventDefault();
+    setIsDragging(true);
+    didDragRef.current = false;
 
     dragStartRef.current = {
       x: e.clientX - panOffset.x,
       y: e.clientY - panOffset.y,
-    }
+    };
   }
 
   function handleMouseMove(e: React.MouseEvent) {
-    if (!isDragging) return
+    if (!isDragging) return;
 
-    didDragRef.current = true
+    didDragRef.current = true;
 
     setPanOffset({
       x: e.clientX - dragStartRef.current.x,
       y: e.clientY - dragStartRef.current.y,
-    })
+    });
   }
 
   function handleMouseUp() {
-    setIsDragging(false)
+    setIsDragging(false);
   }
 
   function handleTouchStart(e: React.TouchEvent) {
     if (e.touches.length === 2) {
-      setIsDragging(false)
-      pinchStartDistRef.current = getTouchDistance(e.touches)
-      pinchStartZoomRef.current = zoomScale
+      setIsDragging(false);
+      pinchStartDistRef.current = getTouchDistance(e.touches);
+      pinchStartZoomRef.current = zoomScale;
     } else if (e.touches.length === 1 && zoomScale > 1) {
-      setIsDragging(true)
-      didDragRef.current = false
+      setIsDragging(true);
+      didDragRef.current = false;
 
       dragStartRef.current = {
         x: e.touches[0].clientX - panOffset.x,
         y: e.touches[0].clientY - panOffset.y,
-      }
+      };
     }
   }
 
   function handleTouchMove(e: React.TouchEvent) {
     if (e.touches.length === 2 && pinchStartDistRef.current) {
-      e.preventDefault()
+      e.preventDefault();
 
-      const currentDist = getTouchDistance(e.touches)
-      const ratio = currentDist / pinchStartDistRef.current
+      const currentDist = getTouchDistance(e.touches);
+      const ratio = currentDist / pinchStartDistRef.current;
 
-      applyZoom(pinchStartZoomRef.current * ratio)
+      applyZoom(pinchStartZoomRef.current * ratio);
     } else if (e.touches.length === 1 && isDragging && zoomScale > 1) {
-      e.preventDefault()
-      didDragRef.current = true
+      e.preventDefault();
+      didDragRef.current = true;
 
       setPanOffset({
         x: e.touches[0].clientX - dragStartRef.current.x,
         y: e.touches[0].clientY - dragStartRef.current.y,
-      })
+      });
     }
   }
 
   function handleTouchEnd() {
-    pinchStartDistRef.current = null
-    setIsDragging(false)
+    pinchStartDistRef.current = null;
+    setIsDragging(false);
   }
 
   function openItemDetails(item: DisplayItem) {
-    setSelectedItem(item)
-    setShowActionForm(item.type === 'Lost Item')
-    setClaimDetails('')
-    setContactInfo(defaultContact)
-    setClaimMessage('')
-    setClaimSubmitted(false)
+    setSelectedItem(item);
+    setShowActionForm(item.type === "Lost Item");
+    setClaimDetails("");
+    setContactInfo(defaultContact);
+    setClaimMessage("");
+    setClaimSubmitted(false);
   }
 
   async function submitClaim() {
-    if (!selectedItem || selectedItem.isClaimed) return
+    if (!selectedItem || selectedItem.isClaimed) return;
 
-    const isLostItem = selectedItem.type === 'Lost Item'
+    const isLostItem = selectedItem.type === "Lost Item";
 
     if (!claimDetails.trim()) {
       setClaimMessage(
         isLostItem
-          ? 'Please share where/when you found this item or details to help verify it.'
-          : 'Please explain why this item belongs to you.'
-      )
-      return
+          ? "Please share where/when you found this item or details to help verify it."
+          : "Please explain why this item belongs to you.",
+      );
+      return;
     }
 
-    setClaimSubmitting(true)
-    setClaimMessage('')
+    setClaimSubmitting(true);
+    setClaimMessage("");
 
     try {
       const {
         data: { user },
         error: userError,
-      } = await supabase.auth.getUser()
+      } = await supabase.auth.getUser();
 
-      if (userError) throw userError
+      if (userError) throw userError;
 
       if (!user) {
         throw new Error(
           isLostItem
-            ? 'Please log in before reporting that you found this item.'
-            : 'Please log in before submitting a claim.'
-        )
+            ? "Please log in before reporting that you found this item."
+            : "Please log in before submitting a claim.",
+        );
       }
 
       const formattedDetails = isLostItem
         ? `[Found Report on Lost Item] ${claimDetails.trim()}`
-        : claimDetails.trim()
+        : claimDetails.trim();
 
-      const { error } = await supabase.from('claims').insert({
+      const { error } = await supabase.from("claims").insert({
         item_id: selectedItem.id,
         claimant_id: user.id,
         claim_details: formattedDetails,
         contact_info: contactInfo.trim() || null,
-      })
+      });
 
       if (error) {
-        if (error.code === '23505') {
+        if (error.code === "23505") {
           throw new Error(
             isLostItem
-              ? 'You already submitted a found report for this item.'
-              : 'You already have a pending claim for this item.'
-          )
+              ? "You already submitted a found report for this item."
+              : "You already have a pending claim for this item.",
+          );
         }
 
-        throw error
+        throw error;
       }
 
       setClaimMessage(
         isLostItem
-          ? 'Your found-item report has been submitted for admin review!'
-          : 'Your claim request has been submitted successfully!'
-      )
+          ? "Your found-item report has been submitted for admin review!"
+          : "Your claim request has been submitted successfully!",
+      );
 
-      setClaimDetails('')
-      setContactInfo(defaultContact)
-      setClaimSubmitted(true)
+      setClaimDetails("");
+      setContactInfo(defaultContact);
+      setClaimSubmitted(true);
     } catch (err) {
-      console.error('Submit claim/report error:', err)
+      console.error("Submit claim/report error:", err);
 
       setClaimMessage(
         extractErrorMessage(
           err,
           isLostItem
-            ? 'Failed to submit found report.'
-            : 'Failed to submit claim.'
-        )
-      )
+            ? "Failed to submit found report."
+            : "Failed to submit claim.",
+        ),
+      );
     } finally {
-      setClaimSubmitting(false)
+      setClaimSubmitting(false);
     }
   }
 
-  const cleanSearch = searchText.trim().toLowerCase()
+  const cleanSearch = searchText.trim().toLowerCase();
 
   const filteredItems = items.filter((item) => {
     const matchesStatus =
       !appliedFilters.status ||
-      (appliedFilters.status === 'lost' && item.type === 'Lost Item') ||
-      (appliedFilters.status === 'found' && item.type === 'Found Item')
+      (appliedFilters.status === "lost" && item.type === "Lost Item") ||
+      (appliedFilters.status === "found" && item.type === "Found Item");
 
     const matchesCategory =
-      !appliedFilters.category ||
-      item.category === appliedFilters.category
+      !appliedFilters.category || item.category === appliedFilters.category;
 
     const matchesStartDate =
-      !appliedFilters.startDate ||
-      item.dateValue >= appliedFilters.startDate
+      !appliedFilters.startDate || item.dateValue >= appliedFilters.startDate;
 
     const matchesEndDate =
-      !appliedFilters.endDate ||
-      item.dateValue <= appliedFilters.endDate
+      !appliedFilters.endDate || item.dateValue <= appliedFilters.endDate;
 
     const matchesSearch =
       !cleanSearch ||
@@ -522,7 +484,7 @@ function BrowseItems({
       item.location.toLowerCase().includes(cleanSearch) ||
       item.description.toLowerCase().includes(cleanSearch) ||
       item.category.toLowerCase().includes(cleanSearch) ||
-      item.reporterName.toLowerCase().includes(cleanSearch)
+      item.reporterName.toLowerCase().includes(cleanSearch);
 
     return (
       matchesStatus &&
@@ -530,17 +492,8 @@ function BrowseItems({
       matchesStartDate &&
       matchesEndDate &&
       matchesSearch
-    )
-  })
-
-  const totalPages = Math.ceil(filteredItems.length / ITEMS_PER_PAGE)
-
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE
-  const endIndex = startIndex + ITEMS_PER_PAGE
-
-  const paginatedItems = filteredItems.slice(startIndex, endIndex)
-
-  const pageNumbers = getPageNumbers(currentPage, totalPages)
+    );
+  });
 
   function applyFilters() {
     setAppliedFilters({
@@ -548,49 +501,36 @@ function BrowseItems({
       category: selectedCategory,
       startDate,
       endDate,
-    })
+    });
   }
 
   function clearFilters() {
-    setSelectedStatus('')
-    setSelectedCategory('')
-    setStartDate('')
-    setEndDate('')
+    setSelectedStatus("");
+    setSelectedCategory("");
+    setStartDate("");
+    setEndDate("");
 
     setAppliedFilters({
-      status: '',
-      category: '',
-      startDate: '',
-      endDate: '',
-    })
+      status: "",
+      category: "",
+      startDate: "",
+      endDate: "",
+    });
   }
-
-  useEffect(() => {
-  setCurrentPage(1)
-  }, [searchText, appliedFilters])
-
-  useEffect(() => {
-    if (totalPages > 0 && currentPage > totalPages) {
-      setCurrentPage(totalPages)
-    }
-  }, [currentPage, totalPages])
 
   return (
     <div className="browse-page">
       <header className="browse-header">
-        <a href="#overview" className="brand">
-          <span className="brand-icon">⌕</span>
-          CTU <span>FindIT</span>
-        </a>
+        <h2>CTU FindIT</h2>
 
         <div className="browse-header-actions">
           <button
             type="button"
             className="theme-toggle"
             onClick={onToggleDarkMode}
-            title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
           >
-            {darkMode ? '☀️' : '🌙'}
+            {darkMode ? "☀️" : "🌙"}
           </button>
 
           <button type="button" onClick={onBack}>
@@ -621,16 +561,13 @@ function BrowseItems({
 
             <button
               type="button"
-              className={`filter-toggle-button ${showFilters ? 'active' : ''}`}
+              className={`filter-toggle-button ${showFilters ? "active" : ""}`}
               onClick={() => setShowFilters(!showFilters)}
               aria-expanded={showFilters}
             >
               <span>☷</span>
               Filters
-
-              <span className="filter-arrow">
-                {showFilters ? '▲' : '▼'}
-              </span>
+              <span className="filter-arrow">{showFilters ? "▲" : "▼"}</span>
             </button>
           </div>
 
@@ -666,7 +603,9 @@ function BrowseItems({
                   >
                     <option value="">All Categories</option>
                     <option value="Electronics">Electronics</option>
-                    <option value="Personal Belongings">Personal Belongings</option>
+                    <option value="Personal Belongings">
+                      Personal Belongings
+                    </option>
                     <option value="School Supplies">School Supplies</option>
                     <option value="Clothing">Clothing</option>
                     <option value="Others">Others</option>
@@ -703,10 +642,12 @@ function BrowseItems({
                   type="button"
                   className="apply-filter-button"
                   onClick={() => {
-                    applyFilters()
-                    setShowFilters(false)
+                    applyFilters();
+                    setShowFilters(false);
                   }}
-                  disabled={Boolean(startDate && endDate && startDate > endDate)}
+                  disabled={Boolean(
+                    startDate && endDate && startDate > endDate,
+                  )}
                 >
                   Apply Filters
                 </button>
@@ -731,9 +672,7 @@ function BrowseItems({
             {loading && <p>Loading items...</p>}
 
             {error && (
-              <p className="error-message">
-                Failed to load items: {error}
-              </p>
+              <p className="error-message">Failed to load items: {error}</p>
             )}
 
             {!loading && !error && filteredItems.length === 0 && (
@@ -746,13 +685,13 @@ function BrowseItems({
             <div className="items-grid">
               {!loading &&
                 !error &&
-                paginatedItems.map((item) => (
+                filteredItems.map((item) => (
                   <div className="browse-item-card" key={item.id}>
                     <span
                       className={
-                        item.type === 'Lost Item'
-                          ? 'item-type lost'
-                          : 'item-type found'
+                        item.type === "Lost Item"
+                          ? "item-type lost"
+                          : "item-type found"
                       }
                     >
                       {item.type}
@@ -762,12 +701,14 @@ function BrowseItems({
                       className="item-image-container"
                       onClick={() => {
                         if (item.imageUrl) {
-                          openLightbox(item.imageUrl, item.name)
+                          openLightbox(item.imageUrl, item.name);
                         }
                       }}
-                      title={item.imageUrl ? 'Click to view full image' : undefined}
+                      title={
+                        item.imageUrl ? "Click to view full image" : undefined
+                      }
                       style={{
-                        cursor: item.imageUrl ? 'zoom-in' : 'default',
+                        cursor: item.imageUrl ? "zoom-in" : "default",
                       }}
                     >
                       {item.imageUrl ? (
@@ -777,9 +718,7 @@ function BrowseItems({
                           className="item-image"
                         />
                       ) : (
-                        <div className="no-image">
-                          No Image Available
-                        </div>
+                        <div className="no-image">No Image Available</div>
                       )}
                     </div>
 
@@ -813,66 +752,6 @@ function BrowseItems({
                   </div>
                 ))}
             </div>
-                        {filteredItems.length > 0 && (
-              <div className="browse-pagination">
-                <p className="pagination-info">
-                  Showing {startIndex + 1}–
-                  {Math.min(endIndex, filteredItems.length)} of{' '}
-                  {filteredItems.length} items
-                </p>
-
-                <div className="pagination-controls">
-                  <button
-                    type="button"
-                    className="pagination-button"
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.max(1, prev - 1))
-                    }
-                    disabled={currentPage === 1}
-                  >
-                    Previous
-                  </button>
-
-                  {pageNumbers.map((page, index) =>
-                    page === '...' ? (
-                      <span
-                        className="pagination-ellipsis"
-                        key={`ellipsis-${index}`}
-                      >
-                        ...
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        key={page}
-                        className={`pagination-button ${
-                          currentPage === page ? 'active' : ''
-                        }`}
-                        onClick={() => setCurrentPage(page)}
-                        aria-current={
-                          currentPage === page ? 'page' : undefined
-                        }
-                      >
-                        {page}
-                      </button>
-                    )
-                  )}
-
-                  <button
-                    type="button"
-                    className="pagination-button"
-                    onClick={() =>
-                      setCurrentPage((prev) =>
-                        Math.min(totalPages, prev + 1)
-                      )
-                    }
-                    disabled={currentPage === totalPages}
-                  >
-                    Next
-                  </button>
-                </div>
-              </div>
-            )}
           </section>
         </div>
 
@@ -940,20 +819,20 @@ function BrowseItems({
                 <div className="browse-action-form">
                   <h3>
                     {showActionForm
-                      ? 'Report This Item as Found'
-                      : 'Claim This Item'}
+                      ? "Report This Item as Found"
+                      : "Claim This Item"}
                   </h3>
 
                   <p>
                     {showActionForm
-                      ? 'If you found this missing item, provide details to help the administrator verify your report.'
-                      : 'Provide details to help the administrator verify that this item belongs to you.'}
+                      ? "If you found this missing item, provide details to help the administrator verify your report."
+                      : "Provide details to help the administrator verify that this item belongs to you."}
                   </p>
 
                   <label>
                     {showActionForm
-                      ? 'Where and when did you find this item?'
-                      : 'Why does this item belong to you?'}
+                      ? "Where and when did you find this item?"
+                      : "Why does this item belong to you?"}
                   </label>
 
                   <textarea
@@ -961,8 +840,8 @@ function BrowseItems({
                     onChange={(e) => setClaimDetails(e.target.value)}
                     placeholder={
                       showActionForm
-                        ? 'Describe where and when you found the item...'
-                        : 'Describe the item and details that can prove ownership...'
+                        ? "Describe where and when you found the item..."
+                        : "Describe the item and details that can prove ownership..."
                     }
                     rows={4}
                     disabled={claimSubmitting || claimSubmitted}
@@ -982,8 +861,8 @@ function BrowseItems({
                     <p
                       className={
                         claimSubmitted
-                          ? 'claim-success-message'
-                          : 'claim-error-message'
+                          ? "claim-success-message"
+                          : "claim-error-message"
                       }
                       role="status"
                     >
@@ -996,18 +875,16 @@ function BrowseItems({
                     className="view-item-button"
                     onClick={submitClaim}
                     disabled={
-                      claimSubmitting ||
-                      claimSubmitted ||
-                      !claimDetails.trim()
+                      claimSubmitting || claimSubmitted || !claimDetails.trim()
                     }
                   >
                     {claimSubmitting
-                      ? 'Submitting...'
+                      ? "Submitting..."
                       : claimSubmitted
-                        ? 'Submitted Successfully'
+                        ? "Submitted Successfully"
                         : showActionForm
-                          ? 'Submit Found Report'
-                          : 'Submit Claim Request'}
+                          ? "Submit Found Report"
+                          : "Submit Claim Request"}
                   </button>
                 </div>
               )}
@@ -1017,10 +894,10 @@ function BrowseItems({
                 className="view-item-button"
                 onClick={() => setSelectedItem(null)}
                 style={{
-                  marginTop: '16px',
-                  background: 'rgba(148, 163, 184, 0.16)',
-                  color: 'inherit',
-                  border: '1px solid rgba(148, 163, 184, 0.35)'
+                  marginTop: "16px",
+                  background: "rgba(148, 163, 184, 0.16)",
+                  color: "inherit",
+                  border: "1px solid rgba(148, 163, 184, 0.35)",
                 }}
               >
                 Close Details
@@ -1041,7 +918,7 @@ function BrowseItems({
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
             style={{
-              touchAction: zoomScale > 1 ? 'none' : 'pan-y',
+              touchAction: zoomScale > 1 ? "none" : "pan-y",
             }}
           >
             <div
@@ -1094,40 +971,38 @@ function BrowseItems({
                 onMouseDown={handleMouseDown}
                 onClick={() => {
                   if (didDragRef.current) {
-                    didDragRef.current = false
-                    return
+                    didDragRef.current = false;
+                    return;
                   }
 
                   if (zoomScale === 1) {
-                    applyZoom(2)
+                    applyZoom(2);
                   } else {
-                    resetZoom()
+                    resetZoom();
                   }
                 }}
                 style={{
                   transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${zoomScale})`,
-                  transition: isDragging
-                    ? 'none'
-                    : 'transform 0.12s ease-out',
+                  transition: isDragging ? "none" : "transform 0.12s ease-out",
                   cursor:
                     zoomScale > 1
                       ? isDragging
-                        ? 'grabbing'
-                        : 'grab'
-                      : 'zoom-in',
+                        ? "grabbing"
+                        : "grab"
+                      : "zoom-in",
                 }}
               />
             </div>
 
             <span className="browse-lightbox-hint">
-              Scroll or pinch to zoom (50%–400%) • Drag to move when zoomed
-              - Click image to toggle 200%
+              Scroll or pinch to zoom (50%–400%) • Drag to move when zoomed -
+              Click image to toggle 200%
             </span>
           </div>
         )}
       </main>
     </div>
-  )
+  );
 }
 
-export default BrowseItems
+export default BrowseItems;
