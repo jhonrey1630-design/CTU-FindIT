@@ -49,9 +49,11 @@ function Dashboard({
   const [fbMessage, setFbMessage] = useState("");
   const [fbSubmitting, setFbSubmitting] = useState(false);
   const [fbStatus, setFbStatus] = useState<{
-    type: "success" | "error";
+    type: "error";
     text: string;
   } | null>(null);
+
+const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
 
   useEffect(() => {
     async function loadDashboard() {
@@ -117,36 +119,40 @@ function Dashboard({
   }
 
   async function handleFeedbackSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!fbMessage.trim()) return;
+  e.preventDefault();
 
-    setFbSubmitting(true);
-    setFbStatus(null);
+  if (!fbMessage.trim()) return;
 
-    try {
-      const { error: insertError } = await supabase.from("feedback").insert({
-        user_id: currentUser?.id ?? null,
-        sender_name: currentUser?.fullName || "Student",
-        sender_email: currentUser?.email || "No email",
-        category: fbCategory,
-        rating: fbRating,
-        message: fbMessage.trim(),
-        status: "new",
-      });
+  setFbSubmitting(true);
+  setFbStatus(null);
 
-      if (insertError) throw insertError;
+  try {
+    const { error: insertError } = await supabase.from("feedback").insert({
+      user_id: currentUser?.id ?? null,
+      sender_name: currentUser?.fullName || "Student",
+      sender_email: currentUser?.email || "No email",
+      category: fbCategory,
+      rating: fbRating,
+      message: fbMessage.trim(),
+      status: "new",
+    });
 
+    if (insertError) throw insertError;
+
+      // Clear the feedback form
       setFbMessage("");
       setFbRating(5);
       setFbCategory("Suggestion");
-      setFbStatus({
-        type: "success",
-        text: "Thank you! Your feedback has been sent to the CTU FindIT admins.",
-      });
+
+      // Display success popup
+      setShowFeedbackSuccess(true);
+
     } catch (err) {
       setFbStatus({
         type: "error",
-        text: err instanceof Error ? err.message : "Failed to submit feedback.",
+        text: err instanceof Error
+          ? err.message
+          : "Failed to submit feedback.",
       });
     } finally {
       setFbSubmitting(false);
@@ -500,7 +506,7 @@ function Dashboard({
             {fbStatus && (
               <p
                 style={{
-                  color: fbStatus.type === "success" ? "#15803d" : "#dc2626",
+                  color: "#dc2626",
                   fontWeight: 600,
                   margin: 0,
                 }}
@@ -525,7 +531,49 @@ function Dashboard({
           <p>© 2026 CTU FindIT. Made for the CTU Danao community.</p>
           <span>Lost it? Find it. Return it.</span>
         </footer>
-      </main>
+            </main>
+
+      {/* FEEDBACK SUCCESS POPUP */}
+      {showFeedbackSuccess && (
+        <motion.div
+          className="feedback-modal-overlay"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+        >
+          <motion.div
+            className={`feedback-success-modal ${darkMode ? "dark" : ""}`}
+            initial={{ opacity: 0, scale: 0.8, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: "easeOut" }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="feedback-success-title"
+          >
+            <div className="feedback-success-icon">
+              ✓
+            </div>
+
+            <h2 id="feedback-success-title">
+              Feedback Submitted!
+            </h2>
+
+            <p>
+              Thank you for sharing your thoughts with us.
+              Your feedback has been successfully sent to the CTU FindIT
+              administrators.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setShowFeedbackSuccess(false)}
+            >
+              Okay, Got It
+            </button>
+          </motion.div>
+        </motion.div>
+      )}
+
     </div>
   );
 }
