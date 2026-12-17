@@ -606,3 +606,7 @@ body.dark-mode footer {
     font-size: 13px;
   }
 }
+
+*::-webkit-scrollbar {
+  display: none;
+}
