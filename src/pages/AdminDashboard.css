@@ -11,7 +11,6 @@
   overflow-x: clip;
 }
 
-/* SIDEBAR */
 .admin-sidebar {
   width: 250px;
   background: rgba(23, 59, 87, 0.94);
@@ -107,7 +106,6 @@
   box-shadow: 0 8px 20px rgba(184, 59, 59, 0.3);
 }
 
-/* MAIN CONTENT */
 .admin-main {
   flex: 1;
   padding: 35px;
@@ -175,7 +173,6 @@
     inset 0 1px 2px rgba(255, 255, 255, 0.3);
 }
 
-/* STATISTICS CARDS */
 .admin-stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -228,7 +225,6 @@
   color: #94a3b8;
 }
 
-/* CONTENT SECTION */
 .admin-content-card {
   background: rgba(255, 255, 255, 0.6);
   backdrop-filter: blur(18px);
@@ -261,7 +257,6 @@
   font-size: 14px;
 }
 
-/* TABLES & FORM CONTROLS INSIDE ADMIN CARDS */
 .admin-content-card table {
   width: 100%;
   min-width: 640px;
@@ -329,7 +324,6 @@
     inset 0 1px 2px rgba(255, 255, 255, 0.9);
 }
 
-/* DASHBOARD ANALYTICS */
 .admin-analytics {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -356,7 +350,6 @@
   margin-bottom: 20px;
 }
 
-/* LINE GRAPH */
 .admin-chart {
   width: 100%;
   overflow: hidden;
@@ -372,7 +365,6 @@
   fill: #173b57;
 }
 
-/* CATEGORY GRAPH */
 .category-chart {
   display: flex;
   flex-direction: column;
@@ -441,7 +433,6 @@
   z-index: -1;
 }
 
-/* HEADER THEME TOGGLE BUTTON */
 .admin-theme-toggle {
   background: rgba(23, 59, 87, 0.12);
   color: #173b57;
@@ -458,9 +449,29 @@
   background: rgba(23, 59, 87, 0.2);
 }
 
-/* =====================================
-   DARK MODE THEME (body.dark-mode)
-===================================== */
+.claim-card,
+.claim-stat-card,
+.claims-card,
+.claims-stat-card {
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease,
+    border-color 0.3s ease,
+    background 0.3s ease;
+}
+
+.claim-card:hover,
+.claim-stat-card:hover,
+.claims-card:hover,
+.claims-stat-card:hover {
+  transform: translateY(-5px);
+  box-shadow:
+    0 8px 15px rgba(23, 59, 87, 0.08),
+    0 18px 35px rgba(23, 59, 87, 0.12),
+    0 25px 45px rgba(23, 59, 87, 0.06),
+    inset 0 1px 2px rgba(255, 255, 255, 0.9);
+}
+
 body.dark-mode .admin-container {
   background: linear-gradient(135deg, #0f172a, #1e293b, #0f172a);
   color: #f1f5f9;
@@ -502,6 +513,14 @@ body.dark-mode .admin-analytics .admin-content-card {
   border-color: rgba(255, 255, 255, 0.1);
   color: #f1f5f9;
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.28);
+}
+
+body.dark-mode .claim-card:hover,
+body.dark-mode .claim-stat-card:hover,
+body.dark-mode .claims-card:hover,
+body.dark-mode .claims-stat-card:hover {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  border-color: rgba(148, 163, 184, 0.35);
 }
 
 body.dark-mode .admin-card h1,
@@ -563,9 +582,6 @@ body.dark-mode .feedback-card {
   border-color: #334155 !important;
 }
 
-/* =====================================
-   RESPONSIVE & MOBILE POLISH
-===================================== */
 @media (max-width: 1000px) {
   .admin-stats {
     grid-template-columns: repeat(2, 1fr);
@@ -657,20 +673,27 @@ body.dark-mode .feedback-card {
   }
 }
 
-/* ACCESSIBILITY */
 @media (prefers-reduced-motion: reduce) {
   .admin-card,
   .admin-content-card,
   .admin-header,
   .admin-sidebar nav button,
   .admin-logout,
-  .admin-content-card button {
+  .admin-content-card button,
+  .claim-card,
+  .claim-stat-card,
+  .claims-card,
+  .claims-stat-card {
     transition: none;
   }
 
   .admin-card:hover,
   .admin-content-card:hover,
-  .admin-header:hover {
+  .admin-header:hover,
+  .claim-card:hover,
+  .claim-stat-card:hover,
+  .claims-card:hover,
+  .claims-stat-card:hover {
     transform: none;
   }
 }
