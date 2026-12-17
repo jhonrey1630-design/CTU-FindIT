@@ -911,6 +911,7 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
                 <button
                   onClick={fetchDashboardData}
                   disabled={loading}
+                  style={secondaryButtonStyle}
                 >
                   {loading ? 'Loading...' : 'Refresh'}
                 </button>
@@ -983,6 +984,7 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
               <button
                 onClick={fetchUsers}
                 disabled={usersLoading}
+                style={secondaryButtonStyle}
               >
                 {usersLoading ? 'Loading...' : 'Refresh Users'}
               </button>
@@ -1217,7 +1219,11 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
                   <option value="reviewed">Reviewed</option>
                 </select>
 
-                <button onClick={fetchFeedback} disabled={feedbackLoading}>
+                <button
+                  onClick={fetchFeedback}
+                  disabled={feedbackLoading}
+                  style={secondaryButtonStyle}
+                >
                   {feedbackLoading ? 'Loading...' : 'Refresh'}
                 </button>
               </div>
@@ -1291,7 +1297,10 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
                     </div>
 
                     <div style={{ display: 'flex', gap: '8px' }}>
-                      <button onClick={() => toggleFeedbackStatus(fb)}>
+                      <button
+                        onClick={() => toggleFeedbackStatus(fb)}
+                        style={secondaryButtonStyle}
+                      >
                         {fb.status === 'new' ? 'Mark Reviewed' : 'Mark Unread'}
                       </button>
 
@@ -1303,7 +1312,8 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
                           border: 'none',
                           padding: '8px 12px',
                           borderRadius: '6px',
-                          cursor: 'pointer'
+                          cursor: 'pointer',
+                          fontWeight: 500
                         }}
                       >
                         Delete
@@ -1354,7 +1364,7 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
                   </p>
                 </div>
 
-                <button type="button" onClick={onToggleDarkMode}>
+                <button type="button" onClick={onToggleDarkMode} style={secondaryButtonStyle}>
                   {darkMode ? '☀️ Switch to Light Mode' : '🌙 Switch to Dark Mode'}
                 </button>
               </div>
@@ -1383,7 +1393,7 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
                   style={{ width: '100%', padding: '10px', borderRadius: '6px', marginBottom: '16px', opacity: 0.7 }}
                 />
 
-                <button type="submit" disabled={settingsSaving}>
+                <button type="submit" disabled={settingsSaving} style={secondaryButtonStyle}>
                   {settingsSaving ? 'Saving...' : 'Save Profile'}
                 </button>
               </form>
@@ -1413,7 +1423,7 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
                   style={{ width: '100%', padding: '10px', borderRadius: '6px', marginBottom: '16px' }}
                 />
 
-                <button type="submit" disabled={settingsSaving}>
+                <button type="submit" disabled={settingsSaving} style={secondaryButtonStyle}>
                   {settingsSaving ? 'Updating...' : 'Update Password'}
                 </button>
               </form>
