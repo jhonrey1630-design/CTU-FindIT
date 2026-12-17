@@ -38,6 +38,8 @@
   padding: 18px 24px;
   background: white;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  padding-left: 5%;
+  padding-right: 5%;
 }
 
 .browse-header h2 {
@@ -52,6 +54,29 @@
   border: none;
   border-radius: 6px;
   cursor: pointer;
+}
+
+.brand {
+  font-family: "Outfit", sans-serif;
+  font-size: 25px;
+  font-weight: 800;
+  color: #172554;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.brand-icon {
+  width: 36px;
+  height: 36px;
+  background: #5274ed;
+  color: white;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font-size: 25px;
+  margin-right: 5px;
 }
 
 .browse-header-actions {
@@ -952,4 +977,118 @@ body.dark-mode .claim-error-message {
   min-height: 4.5em;
   max-height: 4.5em;
   overflow-wrap: anywhere;
+}
+
+
+/* ==========================================
+   12. PAGINATION
+========================================== */
+
+.browse-pagination {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-top: 28px;
+  padding: 20px 0;
+}
+
+.pagination-info {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  text-align: center;
+}
+
+.pagination-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.pagination-button {
+  min-width: 38px;
+  height: 38px;
+  padding: 0 12px;
+  background: white;
+  color: #123b65;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease,
+              color 0.2s ease,
+              border-color 0.2s ease;
+}
+
+.pagination-button:hover:not(:disabled) {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+
+.pagination-button.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: white;
+}
+
+.pagination-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pagination-ellipsis {
+  padding: 0 3px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+/* Dark mode */
+
+body.dark-mode .pagination-info,
+body.dark-mode .pagination-ellipsis {
+  color: #9ca3af;
+}
+
+body.dark-mode .pagination-button {
+  background: #1f2937;
+  color: #e5e7eb;
+  border-color: #4b5563;
+}
+
+body.dark-mode .pagination-button:hover:not(:disabled) {
+  background: #374151;
+  border-color: #60a5fa;
+  color: #93c5fd;
+}
+
+body.dark-mode .pagination-button.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: white;
+}
+
+/* Mobile */
+
+@media (max-width: 480px) {
+  .browse-pagination {
+    margin-top: 18px;
+    padding: 15px 0;
+  }
+
+  .pagination-controls {
+    gap: 5px;
+  }
+
+  .pagination-button {
+    min-width: 34px;
+    height: 35px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
 }

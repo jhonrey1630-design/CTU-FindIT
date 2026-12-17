@@ -30,6 +30,34 @@ type LightboxImage = {
 const MIN_ZOOM = 0.5
 const MAX_ZOOM = 4.0
 
+const ITEMS_PER_PAGE = 8
+
+function getPageNumbers(currentPage: number, totalPages: number) {
+  const pages = new Set<number>([
+    1,
+    totalPages,
+    currentPage - 1,
+    currentPage,
+    currentPage + 1,
+  ])
+
+  const validPages = [...pages]
+    .filter((page) => page >= 1 && page <= totalPages)
+    .sort((a, b) => a - b)
+
+  const result: (number | '...')[] = []
+
+  validPages.forEach((page, index) => {
+    if (index > 0 && page - validPages[index - 1] > 1) {
+      result.push('...')
+    }
+
+    result.push(page)
+  })
+
+  return result
+}
+
 function getTouchDistance(touches: React.TouchList) {
   const [a, b] = [touches[0], touches[1]]
   return Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY)
@@ -88,6 +116,8 @@ function BrowseItems({
   const [selectedCategory, setSelectedCategory] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
+
+  const [currentPage, setCurrentPage] = useState(1)
 
   const [appliedFilters, setAppliedFilters] = useState({
     status: '',
@@ -503,6 +533,15 @@ function BrowseItems({
     )
   })
 
+  const totalPages = Math.ceil(filteredItems.length / ITEMS_PER_PAGE)
+
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE
+  const endIndex = startIndex + ITEMS_PER_PAGE
+
+  const paginatedItems = filteredItems.slice(startIndex, endIndex)
+
+  const pageNumbers = getPageNumbers(currentPage, totalPages)
+
   function applyFilters() {
     setAppliedFilters({
       status: selectedStatus,
@@ -526,10 +565,23 @@ function BrowseItems({
     })
   }
 
+  useEffect(() => {
+  setCurrentPage(1)
+  }, [searchText, appliedFilters])
+
+  useEffect(() => {
+    if (totalPages > 0 && currentPage > totalPages) {
+      setCurrentPage(totalPages)
+    }
+  }, [currentPage, totalPages])
+
   return (
     <div className="browse-page">
       <header className="browse-header">
-        <h2>CTU FindIT</h2>
+        <a href="#overview" className="brand">
+          <span className="brand-icon">⌕</span>
+          CTU <span>FindIT</span>
+        </a>
 
         <div className="browse-header-actions">
           <button
@@ -694,7 +746,7 @@ function BrowseItems({
             <div className="items-grid">
               {!loading &&
                 !error &&
-                filteredItems.map((item) => (
+                paginatedItems.map((item) => (
                   <div className="browse-item-card" key={item.id}>
                     <span
                       className={
@@ -761,6 +813,66 @@ function BrowseItems({
                   </div>
                 ))}
             </div>
+                        {filteredItems.length > 0 && (
+              <div className="browse-pagination">
+                <p className="pagination-info">
+                  Showing {startIndex + 1}–
+                  {Math.min(endIndex, filteredItems.length)} of{' '}
+                  {filteredItems.length} items
+                </p>
+
+                <div className="pagination-controls">
+                  <button
+                    type="button"
+                    className="pagination-button"
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.max(1, prev - 1))
+                    }
+                    disabled={currentPage === 1}
+                  >
+                    Previous
+                  </button>
+
+                  {pageNumbers.map((page, index) =>
+                    page === '...' ? (
+                      <span
+                        className="pagination-ellipsis"
+                        key={`ellipsis-${index}`}
+                      >
+                        ...
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        key={page}
+                        className={`pagination-button ${
+                          currentPage === page ? 'active' : ''
+                        }`}
+                        onClick={() => setCurrentPage(page)}
+                        aria-current={
+                          currentPage === page ? 'page' : undefined
+                        }
+                      >
+                        {page}
+                      </button>
+                    )
+                  )}
+
+                  <button
+                    type="button"
+                    className="pagination-button"
+                    onClick={() =>
+                      setCurrentPage((prev) =>
+                        Math.min(totalPages, prev + 1)
+                      )
+                    }
+                    disabled={currentPage === totalPages}
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
         </div>
 
