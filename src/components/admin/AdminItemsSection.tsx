@@ -11,6 +11,7 @@ export type SupabaseItem = {
   category?: string | null;
   location?: string | null;
   description?: string | null;
+  date_lost_found?: string | null;
   image_url?: string | null;
   reporter_name?: string | null;
   contact_info?: string | null;
@@ -24,9 +25,9 @@ type AdminItemsSectionProps = {
 };
 
 const secondaryButtonStyle: React.CSSProperties = {
-  background: "#f1f5f9",
-  color: "#1e293b",
-  border: "1px solid #cbd5e1",
+  background: "rgba(148, 163, 184, 0.16)",
+  color: "inherit",
+  border: "1px solid rgba(148, 163, 184, 0.35)",
   padding: "8px 12px",
   borderRadius: "6px",
   cursor: "pointer",
@@ -37,10 +38,7 @@ const inputStyle: React.CSSProperties = {
   width: "100%",
   padding: "10px 12px",
   margin: "6px 0 14px",
-  border: "1px solid #cbd5e1",
   borderRadius: "6px",
-  background: "#ffffff",
-  color: "#1e293b",
   fontSize: "14px",
   boxSizing: "border-box",
 };
@@ -48,15 +46,44 @@ const inputStyle: React.CSSProperties = {
 const labelStyle: React.CSSProperties = {
   display: "block",
   fontWeight: 600,
-  color: "#1e293b",
   fontSize: "14px",
 };
+
+function getTodayDateString(): string {
+  return new Date().toISOString().split("T")[0];
+}
+
+function getReadableError(err: unknown, fallback: string): string {
+  if (err && typeof err === "object" && "message" in err) {
+    const msg = String((err as { message?: unknown }).message || "").trim();
+    if (msg) return msg;
+  }
+  return fallback;
+}
 
 function AdminItemsSection({ kind }: AdminItemsSectionProps) {
   const [items, setItems] = useState<SupabaseItem[]>([]);
   const [oppositeItems, setOppositeItems] = useState<SupabaseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // Track dark mode dynamically via body class
+  const [isDark, setIsDark] = useState(() =>
+    typeof document !== "undefined"
+      ? document.body.classList.contains("dark-mode")
+      : false
+  );
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setIsDark(document.body.classList.contains("dark-mode"));
+    });
+    observer.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -75,6 +102,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
   const [formItemName, setFormItemName] = useState("");
   const [formCategory, setFormCategory] = useState("Personal Belongings");
   const [formLocation, setFormLocation] = useState("");
+  const [formDate, setFormDate] = useState(getTodayDateString());
   const [formDescription, setFormDescription] = useState("");
   const [formStatus, setFormStatus] = useState<string>(kind);
   const [actionLoading, setActionLoading] = useState(false);
@@ -82,6 +110,31 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
 
   const sectionLabel = kind === "lost" ? "Lost" : "Found";
   const oppositeKind: ItemKind = kind === "lost" ? "found" : "lost";
+
+  // Adaptive theme styles for modals & inputs
+  const modalCardStyle: React.CSSProperties = {
+    background: isDark ? "#1e293b" : "#ffffff",
+    color: isDark ? "#f1f5f9" : "#1e293b",
+    border: isDark ? "1px solid #334155" : "1px solid #e2e8f0",
+    padding: "25px",
+    borderRadius: "12px",
+    width: "100%",
+    maxWidth: "460px",
+    boxShadow: isDark
+      ? "0 20px 45px rgba(0, 0, 0, 0.5)"
+      : "0 20px 45px rgba(15, 23, 42, 0.2)",
+  };
+
+  const modalInputStyle: React.CSSProperties = {
+    ...inputStyle,
+    background: isDark ? "#0f172a" : "#ffffff",
+    color: isDark ? "#f8fafc" : "#1e293b",
+    border: isDark ? "1px solid #475569" : "1px solid #cbd5e1",
+  };
+
+  const modalHeadingColor = isDark ? "#f8fafc" : "#0f172a";
+  const subtleTextColor = isDark ? "#94a3b8" : "#64748b";
+  const dividerColor = isDark ? "#334155" : "#e2e8f0";
 
   // Lint-safe initial load
   useEffect(() => {
@@ -111,11 +164,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
         setOppositeItems((oppositeRes.data as SupabaseItem[]) ?? []);
       } catch (err) {
         if (!ignore) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : `Failed to load ${kind} items.`,
-          );
+          setError(getReadableError(err, `Failed to load ${kind} items.`));
         }
       } finally {
         if (!ignore) {
@@ -156,15 +205,13 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
       setItems((primaryRes.data as SupabaseItem[]) ?? []);
       setOppositeItems((oppositeRes.data as SupabaseItem[]) ?? []);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : `Failed to refresh ${kind} items.`,
-      );
+      setError(getReadableError(err, `Failed to refresh ${kind} items.`));
     } finally {
       setLoading(false);
     }
   }
 
-  // Match by meaningful item-name keywords (ignores generic filler words & broad categories)
+  // Match by meaningful item-name keywords
   function getPotentialMatches(item: SupabaseItem): SupabaseItem[] {
     const stopWords = new Set([
       "the",
@@ -229,9 +276,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
         setSelectedItem({ ...item, ...updates });
       }
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to update item status.",
-      );
+      setError(getReadableError(err, "Failed to update item status."));
     } finally {
       setActionLoading(false);
     }
@@ -242,6 +287,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
     setFormItemName("");
     setFormCategory("Personal Belongings");
     setFormLocation("");
+    setFormDate(getTodayDateString());
     setFormDescription("");
     setFormStatus(kind);
     setActionError("");
@@ -259,27 +305,53 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
     setActionError("");
 
     try {
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (userError || !user) {
+        setActionError("Please log in again before adding an item.");
+        return;
+      }
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      const resolvedReporterName =
+        profile?.full_name?.trim() ||
+        (typeof user.user_metadata?.full_name === "string"
+          ? user.user_metadata.full_name.trim()
+          : "") ||
+        "Administrator";
+
       const payload: Record<string, unknown> = {
+        user_id: user.id,
+        reporter_name: resolvedReporterName,
         item_name: formItemName.trim(),
+        category: formCategory.trim() || "Others",
+        location: formLocation.trim() || "Not specified",
+        date_lost_found: formDate || getTodayDateString(),
+        description: formDescription.trim() || null,
         status: formStatus,
       };
-
-      if (formCategory.trim()) payload.category = formCategory.trim();
-      if (formLocation.trim()) payload.location = formLocation.trim();
-      if (formDescription.trim()) payload.description = formDescription.trim();
 
       const { error: insertError } = await supabase
         .from("items")
         .insert([payload]);
 
-      if (insertError) throw insertError;
+      if (insertError) {
+        console.error("Supabase insert error:", insertError);
+        throw insertError;
+      }
 
       setIsAddModalOpen(false);
       await refreshItems();
     } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : "Failed to add item.",
-      );
+      setActionError(getReadableError(err, "Failed to add item."));
     } finally {
       setActionLoading(false);
     }
@@ -291,6 +363,11 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
     setFormItemName(item.item_name || "");
     setFormCategory(item.category || "Personal Belongings");
     setFormLocation(item.location || "");
+    setFormDate(
+      item.date_lost_found
+        ? String(item.date_lost_found).split("T")[0]
+        : getTodayDateString()
+    );
     setFormDescription(item.description || "");
     setFormStatus(item.status || kind);
     setActionError("");
@@ -318,6 +395,8 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
         updates.category = formCategory.trim() || null;
       if ("location" in editingItem)
         updates.location = formLocation.trim() || null;
+      if ("date_lost_found" in editingItem && formDate)
+        updates.date_lost_found = formDate;
       if ("description" in editingItem)
         updates.description = formDescription.trim() || null;
 
@@ -331,9 +410,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
       setEditingItem(null);
       await refreshItems();
     } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : "Failed to update item.",
-      );
+      setActionError(getReadableError(err, "Failed to update item."));
     } finally {
       setActionLoading(false);
     }
@@ -357,9 +434,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
       setDeletingItem(null);
       await refreshItems();
     } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : "Failed to delete item.",
-      );
+      setActionError(getReadableError(err, "Failed to delete item."));
     } finally {
       setActionLoading(false);
     }
@@ -442,7 +517,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
             flexWrap: "wrap",
           }}
         >
-          <h2 style={{ color: "#0f172a", margin: 0 }}>
+          <h2 style={{ margin: 0 }}>
             {sectionLabel} Items Directory ({filteredItems.length})
           </h2>
 
@@ -489,10 +564,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
             style={{
               flex: "1 1 260px",
               padding: "10px 12px",
-              border: "1px solid #cbd5e1",
               borderRadius: "6px",
-              background: "#ffffff",
-              color: "#1e293b",
               fontSize: "14px",
               boxSizing: "border-box",
             }}
@@ -505,32 +577,14 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
             }
             style={{
               padding: "10px 12px",
-              border: "1px solid #cbd5e1",
               borderRadius: "6px",
-              background: "#ffffff",
-              color: "#1e293b",
               fontSize: "14px",
               cursor: "pointer",
             }}
           >
-            <option
-              value="active"
-              style={{ color: "#1e293b", background: "#ffffff" }}
-            >
-              Status: Open ({sectionLabel})
-            </option>
-            <option
-              value="returned"
-              style={{ color: "#1e293b", background: "#ffffff" }}
-            >
-              Status: Returned
-            </option>
-            <option
-              value="all"
-              style={{ color: "#1e293b", background: "#ffffff" }}
-            >
-              Status: All
-            </option>
+            <option value="active">Status: Open ({sectionLabel})</option>
+            <option value="returned">Status: Returned</option>
+            <option value="all">Status: All</option>
           </select>
 
           {categories.length > 1 && (
@@ -539,20 +593,13 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
               onChange={(e) => setCategoryFilter(e.target.value)}
               style={{
                 padding: "10px 12px",
-                border: "1px solid #cbd5e1",
                 borderRadius: "6px",
-                background: "#ffffff",
-                color: "#1e293b",
                 fontSize: "14px",
                 cursor: "pointer",
               }}
             >
               {categories.map((cat) => (
-                <option
-                  key={cat}
-                  value={cat}
-                  style={{ color: "#1e293b", background: "#ffffff" }}
-                >
+                <option key={cat} value={cat}>
                   Category: {cat}
                 </option>
               ))}
@@ -563,7 +610,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
         {error && <p className="error-message">{error}</p>}
 
         {loading ? (
-          <p style={{ color: "#475569" }}>Loading {kind} items...</p>
+          <p style={{ color: subtleTextColor }}>Loading {kind} items...</p>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table
@@ -573,71 +620,22 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                 marginTop: "10px",
               }}
             >
-              <thead
-                style={{
-                  background: "#f8fafc",
-                  borderBottom: "2px solid #e2e8f0",
-                }}
-              >
+              <thead>
                 <tr>
-                  <th
-                    style={{
-                      textAlign: "left",
-                      padding: "12px",
-                      color: "#334155",
-                      fontWeight: 700,
-                    }}
-                  >
+                  <th style={{ textAlign: "left", padding: "12px" }}>
                     Item Name
                   </th>
-                  <th
-                    style={{
-                      textAlign: "left",
-                      padding: "12px",
-                      color: "#334155",
-                      fontWeight: 700,
-                    }}
-                  >
+                  <th style={{ textAlign: "left", padding: "12px" }}>
                     Category / Location
                   </th>
-                  <th
-                    style={{
-                      textAlign: "left",
-                      padding: "12px",
-                      color: "#334155",
-                      fontWeight: 700,
-                    }}
-                  >
-                    Status
-                  </th>
-                  <th
-                    style={{
-                      textAlign: "left",
-                      padding: "12px",
-                      color: "#334155",
-                      fontWeight: 700,
-                    }}
-                  >
+                  <th style={{ textAlign: "left", padding: "12px" }}>Status</th>
+                  <th style={{ textAlign: "left", padding: "12px" }}>
                     Match Check
                   </th>
-                  <th
-                    style={{
-                      textAlign: "left",
-                      padding: "12px",
-                      color: "#334155",
-                      fontWeight: 700,
-                    }}
-                  >
+                  <th style={{ textAlign: "left", padding: "12px" }}>
                     Date Reported
                   </th>
-                  <th
-                    style={{
-                      textAlign: "left",
-                      padding: "12px",
-                      color: "#334155",
-                      fontWeight: 700,
-                    }}
-                  >
+                  <th style={{ textAlign: "left", padding: "12px" }}>
                     Actions
                   </th>
                 </tr>
@@ -648,7 +646,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                   <tr>
                     <td
                       colSpan={6}
-                      style={{ padding: "16px", color: "#475569" }}
+                      style={{ padding: "16px", color: subtleTextColor }}
                     >
                       No {kind} items match the current filter.
                     </td>
@@ -660,26 +658,17 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                     const isReturned = item.status === "returned";
 
                     return (
-                      <tr
-                        key={item.id}
-                        style={{ borderTop: "1px solid #e2e8f0" }}
-                      >
-                        <td
-                          style={{
-                            padding: "12px",
-                            fontWeight: 600,
-                            color: "#0f172a",
-                          }}
-                        >
+                      <tr key={item.id}>
+                        <td style={{ padding: "12px", fontWeight: 600 }}>
                           {item.item_name}
                         </td>
 
-                        <td style={{ padding: "12px", color: "#334155" }}>
+                        <td style={{ padding: "12px" }}>
                           <div style={{ fontWeight: 500 }}>
                             {item.category || "General"}
                           </div>
                           {item.location && (
-                            <small style={{ color: "#64748b" }}>
+                            <small style={{ color: subtleTextColor }}>
                               {item.location}
                             </small>
                           )}
@@ -727,14 +716,14 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                             </span>
                           ) : (
                             <span
-                              style={{ color: "#94a3b8", fontSize: "13px" }}
+                              style={{ color: subtleTextColor, fontSize: "13px" }}
                             >
                               —
                             </span>
                           )}
                         </td>
 
-                        <td style={{ padding: "12px", color: "#475569" }}>
+                        <td style={{ padding: "12px" }}>
                           {new Date(item.created_at).toLocaleDateString()}
                         </td>
 
@@ -826,7 +815,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(15, 23, 42, 0.55)",
+            background: "rgba(15, 23, 42, 0.65)",
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
@@ -837,14 +826,10 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: "#ffffff",
-              padding: "25px",
-              borderRadius: "12px",
-              width: "100%",
+              ...modalCardStyle,
               maxWidth: "500px",
               maxHeight: "85vh",
               overflowY: "auto",
-              color: "#1e293b",
             }}
           >
             <div
@@ -854,7 +839,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                 alignItems: "center",
               }}
             >
-              <h2 style={{ margin: 0, color: "#0f172a" }}>
+              <h2 style={{ margin: 0, color: modalHeadingColor }}>
                 {selectedItem.item_name}
               </h2>
               <button
@@ -868,7 +853,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
             <hr
               style={{
                 border: "none",
-                borderTop: "1px solid #e2e8f0",
+                borderTop: `1px solid ${dividerColor}`,
                 margin: "14px 0",
               }}
             />
@@ -926,24 +911,21 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                 style={{
                   marginTop: "16px",
                   paddingTop: "12px",
-                  borderTop: "1px solid #e2e8f0",
+                  borderTop: `1px solid ${dividerColor}`,
                 }}
               >
-                <h3 style={{ marginBottom: "8px", color: "#0f172a" }}>
+                <h3 style={{ marginBottom: "8px", color: modalHeadingColor }}>
                   Potential {oppositeKind === "found" ? "Found" : "Lost"}{" "}
                   Matches
                 </h3>
                 {getPotentialMatches(selectedItem).length === 0 ? (
-                  <p style={{ color: "#64748b", fontSize: "14px" }}>
+                  <p style={{ color: subtleTextColor, fontSize: "14px" }}>
                     No matching {oppositeKind} items found yet.
                   </p>
                 ) : (
                   <ul style={{ paddingLeft: "18px", margin: 0 }}>
                     {getPotentialMatches(selectedItem).map((match) => (
-                      <li
-                        key={match.id}
-                        style={{ marginBottom: "6px", color: "#1e293b" }}
-                      >
+                      <li key={match.id} style={{ marginBottom: "6px" }}>
                         <strong>{match.item_name}</strong>{" "}
                         {match.location ? `(${match.location})` : ""} —{" "}
                         {new Date(match.created_at).toLocaleDateString()}
@@ -969,7 +951,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(15, 23, 42, 0.55)",
+            background: "rgba(15, 23, 42, 0.65)",
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
@@ -977,18 +959,8 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
             zIndex: 1001,
           }}
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              background: "#ffffff",
-              padding: "25px",
-              borderRadius: "12px",
-              width: "100%",
-              maxWidth: "460px",
-              color: "#1e293b",
-            }}
-          >
-            <h2 style={{ marginTop: 0, color: "#0f172a" }}>
+          <div onClick={(e) => e.stopPropagation()} style={modalCardStyle}>
+            <h2 style={{ marginTop: 0, color: modalHeadingColor }}>
               {editingItem
                 ? `Edit ${sectionLabel} Item`
                 : `Log New ${sectionLabel} Item`}
@@ -1000,7 +972,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
               value={formItemName}
               onChange={(e) => setFormItemName(e.target.value)}
               placeholder="e.g., Black Aquaflask 32oz"
-              style={inputStyle}
+              style={modalInputStyle}
             />
 
             <label style={labelStyle}>Category</label>
@@ -1009,7 +981,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
               value={formCategory}
               onChange={(e) => setFormCategory(e.target.value)}
               placeholder="e.g., Personal Belongings, ID / Cards, Electronics"
-              style={inputStyle}
+              style={modalInputStyle}
             />
 
             <label style={labelStyle}>Campus Location</label>
@@ -1018,33 +990,28 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
               value={formLocation}
               onChange={(e) => setFormLocation(e.target.value)}
               placeholder="e.g., COT, Centrum, Oval"
-              style={inputStyle}
+              style={modalInputStyle}
+            />
+
+            <label style={labelStyle}>
+              Date {sectionLabel === "Lost" ? "Lost" : "Found"}
+            </label>
+            <input
+              type="date"
+              value={formDate}
+              onChange={(e) => setFormDate(e.target.value)}
+              style={modalInputStyle}
             />
 
             <label style={labelStyle}>Status</label>
             <select
               value={formStatus}
               onChange={(e) => setFormStatus(e.target.value)}
-              style={inputStyle}
+              style={modalInputStyle}
             >
-              <option
-                value="lost"
-                style={{ color: "#1e293b", background: "#ffffff" }}
-              >
-                Lost
-              </option>
-              <option
-                value="found"
-                style={{ color: "#1e293b", background: "#ffffff" }}
-              >
-                Found
-              </option>
-              <option
-                value="returned"
-                style={{ color: "#1e293b", background: "#ffffff" }}
-              >
-                Returned
-              </option>
+              <option value="lost">Lost</option>
+              <option value="found">Found</option>
+              <option value="returned">Returned</option>
             </select>
 
             <label style={labelStyle}>Description / Notes</label>
@@ -1053,10 +1020,21 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
               value={formDescription}
               onChange={(e) => setFormDescription(e.target.value)}
               placeholder="Color, distinguishing marks, or custody location..."
-              style={inputStyle}
+              style={modalInputStyle}
             />
 
-            {actionError && <p className="error-message">{actionError}</p>}
+            {actionError && (
+              <p
+                style={{
+                  color: isDark ? "#f87171" : "#dc2626",
+                  fontSize: "13px",
+                  margin: "4px 0 8px",
+                  fontWeight: 600,
+                }}
+              >
+                {actionError}
+              </p>
+            )}
 
             <div
               style={{
@@ -1110,7 +1088,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(15, 23, 42, 0.55)",
+            background: "rgba(15, 23, 42, 0.65)",
             display: "flex",
             justifyContent: "center",
             alignItems: "center",
@@ -1120,26 +1098,32 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            style={{
-              background: "#ffffff",
-              padding: "25px",
-              borderRadius: "12px",
-              width: "100%",
-              maxWidth: "440px",
-              color: "#1e293b",
-            }}
+            style={{ ...modalCardStyle, maxWidth: "440px" }}
           >
-            <h2 style={{ marginTop: 0, color: "#0f172a" }}>Delete Item</h2>
+            <h2 style={{ marginTop: 0, color: modalHeadingColor }}>
+              Delete Item
+            </h2>
             <p>Are you sure you want to delete this record?</p>
             <p>
               <strong>Item:</strong> {deletingItem.item_name}
             </p>
-            <p style={{ color: "#dc2626" }}>
+            <p style={{ color: isDark ? "#f87171" : "#dc2626" }}>
               This action cannot be undone and will permanently remove the item
               from the database.
             </p>
 
-            {actionError && <p className="error-message">{actionError}</p>}
+            {actionError && (
+              <p
+                style={{
+                  color: isDark ? "#f87171" : "#dc2626",
+                  fontSize: "13px",
+                  margin: "4px 0 8px",
+                  fontWeight: 600,
+                }}
+              >
+                {actionError}
+              </p>
+            )}
 
             <div
               style={{
