@@ -71,7 +71,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
   const [isDark, setIsDark] = useState(() =>
     typeof document !== "undefined"
       ? document.body.classList.contains("dark-mode")
-      : false
+      : false,
   );
 
   useEffect(() => {
@@ -366,7 +366,7 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
     setFormDate(
       item.date_lost_found
         ? String(item.date_lost_found).split("T")[0]
-        : getTodayDateString()
+        : getTodayDateString(),
     );
     setFormDescription(item.description || "");
     setFormStatus(item.status || kind);
@@ -716,7 +716,10 @@ function AdminItemsSection({ kind }: AdminItemsSectionProps) {
                             </span>
                           ) : (
                             <span
-                              style={{ color: subtleTextColor, fontSize: "13px" }}
+                              style={{
+                                color: subtleTextColor,
+                                fontSize: "13px",
+                              }}
                             >
                               —
                             </span>

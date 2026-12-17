@@ -2,10 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import './BrowseItems.css'
 
-// ==========================================
-// 1. TYPES AND INTERFACES
-// ==========================================
-
 type BrowseItemsProps = {
   onBack: () => void
   darkMode: boolean
@@ -30,10 +26,6 @@ type LightboxImage = {
   url: string
   title: string
 }
-
-// ==========================================
-// 2. CONSTANTS AND HELPER FUNCTIONS
-// ==========================================
 
 const MIN_ZOOM = 0.5
 const MAX_ZOOM = 4.0
@@ -84,21 +76,11 @@ function extractErrorMessage(err: unknown, fallback: string): string {
   return fallback
 }
 
-// ==========================================
-// 3. MAIN BROWSE ITEMS COMPONENT
-// ==========================================
-
 function BrowseItems({
   onBack,
   darkMode,
   onToggleDarkMode,
 }: BrowseItemsProps) {
-
-  // ==========================================
-  // 3.1 STATE VARIABLES
-  // ==========================================
-
-  // Search and filters
   const [searchText, setSearchText] = useState('')
   const [showFilters, setShowFilters] = useState(false)
 
@@ -114,22 +96,18 @@ function BrowseItems({
     endDate: '',
   })
 
-  // Selected item and image lightbox
   const [selectedItem, setSelectedItem] = useState<DisplayItem | null>(null)
   const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null)
   const [zoomScale, setZoomScale] = useState(1)
   const [panOffset, setPanOffset] = useState({ x: 0, y: 0 })
   const [isDragging, setIsDragging] = useState(false)
 
-  // Item data
   const [items, setItems] = useState<DisplayItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Logged-in user contact
   const [defaultContact, setDefaultContact] = useState('')
 
-  // Claim and found report form
   const [showActionForm, setShowActionForm] = useState(false)
   const [claimDetails, setClaimDetails] = useState('')
   const [contactInfo, setContactInfo] = useState('')
@@ -137,21 +115,12 @@ function BrowseItems({
   const [claimMessage, setClaimMessage] = useState('')
   const [claimSubmitted, setClaimSubmitted] = useState(false)
 
-  // ==========================================
-  // 3.2 REFERENCES
-  // ==========================================
-
   const lightboxOverlayRef = useRef<HTMLDivElement | null>(null)
   const dragStartRef = useRef({ x: 0, y: 0 })
   const didDragRef = useRef(false)
   const pinchStartDistRef = useRef<number | null>(null)
   const pinchStartZoomRef = useRef<number>(1)
 
-  // ==========================================
-  // 3.3 USE EFFECTS
-  // ==========================================
-
-  // Load logged-in student's email
   useEffect(() => {
     let ignore = false
 
@@ -181,7 +150,6 @@ function BrowseItems({
     }
   }, [])
 
-  // Fetch items and listen for realtime updates
   useEffect(() => {
     let ignore = false
 
@@ -255,7 +223,6 @@ function BrowseItems({
     }
   }, [])
 
-  // Keyboard shortcuts
   useEffect(() => {
     if (!selectedItem && !lightboxImage) return
 
@@ -282,7 +249,6 @@ function BrowseItems({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [selectedItem, lightboxImage, zoomScale])
 
-  // Non-passive mouse wheel listener for zooming
   useEffect(() => {
     const overlay = lightboxOverlayRef.current
 
@@ -311,10 +277,6 @@ function BrowseItems({
 
     return () => overlay.removeEventListener('wheel', handleWheel)
   }, [lightboxImage])
-
-  // ==========================================
-  // 3.4 ZOOM AND LIGHTBOX FUNCTIONS
-  // ==========================================
 
   function applyZoom(target: number) {
     const clamped = Math.min(
@@ -346,11 +308,6 @@ function BrowseItems({
     pinchStartDistRef.current = null
   }
 
-  // ==========================================
-  // 3.5 MOUSE AND TOUCH EVENT HANDLERS
-  // ==========================================
-
-  // Desktop image dragging
   function handleMouseDown(e: React.MouseEvent) {
     if (zoomScale <= 1) return
 
@@ -379,7 +336,6 @@ function BrowseItems({
     setIsDragging(false)
   }
 
-  // Mobile and tablet pinch-to-zoom and dragging
   function handleTouchStart(e: React.TouchEvent) {
     if (e.touches.length === 2) {
       setIsDragging(false)
@@ -420,10 +376,6 @@ function BrowseItems({
     setIsDragging(false)
   }
 
-  // ==========================================
-  // 3.6 ITEM DETAILS FUNCTIONS
-  // ==========================================
-
   function openItemDetails(item: DisplayItem) {
     setSelectedItem(item)
     setShowActionForm(item.type === 'Lost Item')
@@ -432,10 +384,6 @@ function BrowseItems({
     setClaimMessage('')
     setClaimSubmitted(false)
   }
-
-  // ==========================================
-  // 3.7 CLAIM AND FOUND REPORT SUBMISSION
-  // ==========================================
 
   async function submitClaim() {
     if (!selectedItem || selectedItem.isClaimed) return
@@ -518,10 +466,6 @@ function BrowseItems({
     }
   }
 
-  // ==========================================
-  // 3.8 SEARCH AND FILTER FUNCTIONS
-  // ==========================================
-
   const cleanSearch = searchText.trim().toLowerCase()
 
   const filteredItems = items.filter((item) => {
@@ -582,14 +526,8 @@ function BrowseItems({
     })
   }
 
-  // ==========================================
-  // 3.9 JSX - PAGE LAYOUT
-  // ==========================================
-
   return (
     <div className="browse-page">
-
-      {/* HEADER */}
       <header className="browse-header">
         <h2>CTU FindIT</h2>
 
@@ -610,8 +548,6 @@ function BrowseItems({
       </header>
 
       <main className="browse-content">
-
-        {/* PAGE TITLE */}
         <h1>Browse Items</h1>
 
         <p className="browse-subtitle">
@@ -619,10 +555,7 @@ function BrowseItems({
         </p>
 
         <div className="browse-layout">
-
-          {/* SEARCH BAR AND FILTER BUTTON */}
           <div className="browse-toolbar">
-
             <div className="browse-search-box">
               <span className="search-icon">⌕</span>
 
@@ -649,18 +582,14 @@ function BrowseItems({
             </button>
           </div>
 
-          {/* COLLAPSIBLE FILTER PANEL */}
           {showFilters && (
             <div className="browse-filter-panel">
-
               <div className="browse-filter-heading">
                 <h3>Filter Items</h3>
                 <p>Choose the filters you want to apply.</p>
               </div>
 
               <div className="browse-filter-controls">
-
-                {/* STATUS FILTER */}
                 <div className="browse-filter-group">
                   <label htmlFor="statusFilter">Item Status</label>
 
@@ -675,7 +604,6 @@ function BrowseItems({
                   </select>
                 </div>
 
-                {/* CATEGORY FILTER */}
                 <div className="browse-filter-group">
                   <label htmlFor="categoryFilter">Category</label>
 
@@ -693,7 +621,6 @@ function BrowseItems({
                   </select>
                 </div>
 
-                {/* START DATE */}
                 <div className="browse-filter-group">
                   <label htmlFor="startDate">From Date</label>
 
@@ -706,7 +633,6 @@ function BrowseItems({
                   />
                 </div>
 
-                {/* END DATE */}
                 <div className="browse-filter-group">
                   <label htmlFor="endDate">To Date</label>
 
@@ -720,7 +646,6 @@ function BrowseItems({
                 </div>
               </div>
 
-              {/* FILTER ACTIONS */}
               <div className="browse-filter-actions">
                 <button
                   type="button"
@@ -745,15 +670,12 @@ function BrowseItems({
             </div>
           )}
 
-          {/* ITEM LISTINGS */}
           <section className="browse-results">
-
             <div className="browse-results-heading">
               <h2>Available Items</h2>
               <p>{filteredItems.length} item(s) found</p>
             </div>
 
-            {/* LOADING AND ERRORS */}
             {loading && <p>Loading items...</p>}
 
             {error && (
@@ -769,13 +691,11 @@ function BrowseItems({
               </div>
             )}
 
-            {/* ITEMS GRID */}
             <div className="items-grid">
               {!loading &&
                 !error &&
                 filteredItems.map((item) => (
                   <div className="browse-item-card" key={item.id}>
-
                     <span
                       className={
                         item.type === 'Lost Item'
@@ -844,9 +764,6 @@ function BrowseItems({
           </section>
         </div>
 
-        {/* ==========================================
-             SELECTED ITEM DETAILS MODAL
-        ========================================== */}
         {selectedItem && (
           <div
             className="browse-modal-overlay"
@@ -856,7 +773,6 @@ function BrowseItems({
               className="browse-modal-card"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* MODAL HEADER */}
               <div className="browse-modal-header">
                 <h2>{selectedItem.name}</h2>
 
@@ -869,7 +785,6 @@ function BrowseItems({
                 </button>
               </div>
 
-              {/* ITEM IMAGE */}
               {selectedItem.imageUrl && (
                 <div className="browse-modal-image">
                   <img
@@ -885,7 +800,6 @@ function BrowseItems({
                 </div>
               )}
 
-              {/* ITEM INFORMATION */}
               <p className="item-category">
                 {selectedItem.category} • {selectedItem.type}
               </p>
@@ -910,7 +824,6 @@ function BrowseItems({
                 </p>
               </div>
 
-              {/* CLAIM / FOUND REPORT FORM */}
               {!selectedItem.isClaimed && (
                 <div className="browse-action-form">
                   <h3>
@@ -991,6 +904,12 @@ function BrowseItems({
                 type="button"
                 className="view-item-button"
                 onClick={() => setSelectedItem(null)}
+                style={{
+                  marginTop: '16px',
+                  background: 'rgba(148, 163, 184, 0.16)',
+                  color: 'inherit',
+                  border: '1px solid rgba(148, 163, 184, 0.35)'
+                }}
               >
                 Close Details
               </button>
@@ -998,9 +917,6 @@ function BrowseItems({
           </div>
         )}
 
-        {/* ==========================================
-             FULL-SCREEN INTERACTIVE IMAGE LIGHTBOX
-        ========================================== */}
         {lightboxImage && (
           <div
             ref={lightboxOverlayRef}
@@ -1016,7 +932,6 @@ function BrowseItems({
               touchAction: zoomScale > 1 ? 'none' : 'pan-y',
             }}
           >
-            {/* LIGHTBOX CONTROLS */}
             <div
               className="browse-lightbox-controls"
               onClick={(e) => e.stopPropagation()}
@@ -1056,7 +971,6 @@ function BrowseItems({
               </button>
             </div>
 
-            {/* ZOOMABLE IMAGE */}
             <div
               className="browse-lightbox-stage"
               onClick={(e) => e.stopPropagation()}
@@ -1095,7 +1009,7 @@ function BrowseItems({
 
             <span className="browse-lightbox-hint">
               Scroll or pinch to zoom (50%–400%) • Drag to move when zoomed
-              • Click image to toggle 200%
+              - Click image to toggle 200%
             </span>
           </div>
         )}

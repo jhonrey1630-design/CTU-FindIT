@@ -1,4 +1,3 @@
-
 .found-page {
   min-height: 100vh;
   width: 100%;
@@ -12,7 +11,7 @@
   background: white;
   padding: 40px;
   border-radius: 12px;
-  box-shadow: 0 3px 15px rgba(0,0,0,0.05);
+  box-shadow: 0 3px 15px rgba(0, 0, 0, 0.05);
 }
 
 .found-back {
@@ -82,7 +81,6 @@
   }
 }
 
-
 /* DARK MODE */
 body.dark-mode .found-page {
   background: #111827;
@@ -130,4 +128,3 @@ body.dark-mode .found-submit {
 body.dark-mode .found-submit:hover {
   background: #1d4ed8;
 }
-

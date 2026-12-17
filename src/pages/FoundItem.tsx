@@ -1,165 +1,163 @@
-import { useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
-import './FoundItem.css'
+import { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
+import "./FoundItem.css";
 
 type FoundItemProps = {
-  onBack: () => void
-  onSubmitted: () => void
-}
+  onBack: () => void;
+  onSubmitted: () => void;
+};
 
 function FoundItem({ onBack, onSubmitted }: FoundItemProps) {
-  const [itemName, setItemName] = useState('')
-  const [category, setCategory] = useState('')
-  const [description, setDescription] = useState('')
-  const [dateFound, setDateFound] = useState('')
-  const [locationFound, setLocationFound] = useState('')
-  const [contactInfo, setContactInfo] = useState('')
-  const [photo, setPhoto] = useState<File | null>(null)
+  const [itemName, setItemName] = useState("");
+  const [category, setCategory] = useState("");
+  const [description, setDescription] = useState("");
+  const [dateFound, setDateFound] = useState("");
+  const [locationFound, setLocationFound] = useState("");
+  const [contactInfo, setContactInfo] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
 
-  const [reporterName, setReporterName] = useState('')
-  const [defaultContact, setDefaultContact] = useState('')
+  const [reporterName, setReporterName] = useState("");
+  const [defaultContact, setDefaultContact] = useState("");
 
-  const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    let ignore = false
+    let ignore = false;
 
     async function loadUserProfile() {
       const {
         data: { user },
-      } = await supabase.auth.getUser()
+      } = await supabase.auth.getUser();
 
-      if (!user || ignore) return
+      if (!user || ignore) return;
 
       const { data: profile } = await supabase
-        .from('profiles')
-        .select('full_name, email')
-        .eq('id', user.id)
-        .maybeSingle()
+        .from("profiles")
+        .select("full_name, email")
+        .eq("id", user.id)
+        .maybeSingle();
 
-      if (ignore) return
+      if (ignore) return;
 
-      const resolvedName = profile?.full_name?.trim() || ''
-      const resolvedContact = profile?.email?.trim() || user.email || ''
+      const resolvedName = profile?.full_name?.trim() || "";
+      const resolvedContact = profile?.email?.trim() || user.email || "";
 
-      setReporterName(resolvedName)
-      setDefaultContact(resolvedContact)
-      setContactInfo((current) => current || resolvedContact)
+      setReporterName(resolvedName);
+      setDefaultContact(resolvedContact);
+      setContactInfo((current) => current || resolvedContact);
     }
 
-    void loadUserProfile()
+    void loadUserProfile();
 
     return () => {
-      ignore = true
-    }
-  }, [])
+      ignore = true;
+    };
+  }, []);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
+    e.preventDefault();
 
-    const form = e.currentTarget
+    const form = e.currentTarget;
 
-    setError('')
-    setSuccess('')
-    setSubmitting(true)
+    setError("");
+    setSuccess("");
+    setSubmitting(true);
 
     try {
       const {
         data: { user },
         error: userError,
-      } = await supabase.auth.getUser()
+      } = await supabase.auth.getUser();
 
       if (userError || !user) {
-        setError('Please log in before reporting an item.')
-        return
+        setError("Please log in before reporting an item.");
+        return;
       }
 
-      let resolvedReporterName = reporterName
+      let resolvedReporterName = reporterName;
       if (!resolvedReporterName) {
         const { data: profile } = await supabase
-          .from('profiles')
-          .select('full_name')
-          .eq('id', user.id)
-          .maybeSingle()
+          .from("profiles")
+          .select("full_name")
+          .eq("id", user.id)
+          .maybeSingle();
 
-        resolvedReporterName = profile?.full_name?.trim() || 'CTU Student'
-        setReporterName(resolvedReporterName)
+        resolvedReporterName = profile?.full_name?.trim() || "CTU Student";
+        setReporterName(resolvedReporterName);
       }
 
-      let imageUrl: string | null = null
+      let imageUrl: string | null = null;
 
       // Upload photo to Supabase Storage
       if (photo) {
-        const safeFileName = photo.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-        const filePath = `${user.id}/${crypto.randomUUID()}-${safeFileName}`
+        const safeFileName = photo.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const filePath = `${user.id}/${crypto.randomUUID()}-${safeFileName}`;
 
         const { error: uploadError } = await supabase.storage
-          .from('item-images')
-          .upload(filePath, photo)
+          .from("item-images")
+          .upload(filePath, photo);
 
         if (uploadError) {
-          setError(uploadError.message)
-          return
+          setError(uploadError.message);
+          return;
         }
 
         const { data: imageData } = supabase.storage
-          .from('item-images')
-          .getPublicUrl(filePath)
+          .from("item-images")
+          .getPublicUrl(filePath);
 
-        imageUrl = imageData.publicUrl
+        imageUrl = imageData.publicUrl;
       }
 
       const combinedDetails = [
         description.trim(),
-        contactInfo.trim() ? `Contact: ${contactInfo.trim()}` : '',
+        contactInfo.trim() ? `Contact: ${contactInfo.trim()}` : "",
       ]
         .filter(Boolean)
-        .join(' | ')
+        .join(" | ");
 
       // Save item information to Supabase
-      const { error: insertError } = await supabase
-      .from('items')
-      .insert({
+      const { error: insertError } = await supabase.from("items").insert({
         user_id: user.id,
         reporter_name: resolvedReporterName,
         item_name: itemName.trim(),
-        category: category || 'Others',
+        category: category || "Others",
         description: combinedDetails,
         location: locationFound.trim(),
         date_lost_found: dateFound,
-        item_kind: 'found', // Original report type
-        status: 'found',
+        item_kind: "found", // Original report type
+        status: "found",
         image_url: imageUrl,
-      })
+      });
 
       if (insertError) {
-        setError(insertError.message)
-        return
+        setError(insertError.message);
+        return;
       }
 
-      setSuccess('')
+      setSuccess("");
 
-      setItemName('')
-      setCategory('')
-      setDescription('')
-      setDateFound('')
-      setLocationFound('')
-      setPhoto(null)
+      setItemName("");
+      setCategory("");
+      setDescription("");
+      setDateFound("");
+      setLocationFound("");
+      setPhoto(null);
 
-      form.reset()
-      setContactInfo(defaultContact)
+      form.reset();
+      setContactInfo(defaultContact);
 
-      onSubmitted()
+      onSubmitted();
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Something went wrong. Please try again.'
-      )
+          : "Something went wrong. Please try again.",
+      );
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
   }
 
@@ -189,7 +187,9 @@ function FoundItem({ onBack, onSubmitted }: FoundItemProps) {
             value={category}
             onChange={(e) => setCategory(e.target.value)}
           >
-            <option value="" disabled>Select category</option>
+            <option value="" disabled>
+              Select category
+            </option>
             <option value="Electronics">Electronics</option>
             <option value="Personal Belongings">Personal Belongings</option>
             <option value="School Supplies">School Supplies</option>
@@ -237,24 +237,20 @@ function FoundItem({ onBack, onSubmitted }: FoundItemProps) {
             type="file"
             accept="image/*"
             onChange={(e) => {
-              setPhoto(e.target.files?.[0] || null)
+              setPhoto(e.target.files?.[0] || null);
             }}
           />
 
           {error && <p className="error-message">{error}</p>}
           {success && <p className="success-message">{success}</p>}
 
-          <button
-            type="submit"
-            className="found-submit"
-            disabled={submitting}
-          >
-            {submitting ? 'Submitting...' : 'Submit Found Item Report'}
+          <button type="submit" className="found-submit" disabled={submitting}>
+            {submitting ? "Submitting..." : "Submit Found Item Report"}
           </button>
         </form>
       </div>
     </div>
-  )
+  );
 }
 
-export default FoundItem
+export default FoundItem;

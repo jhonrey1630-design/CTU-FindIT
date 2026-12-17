@@ -5,12 +5,7 @@
 .admin-container {
   display: flex;
   min-height: 100dvh;
-  background: linear-gradient(
-    135deg,
-    #dceaf7,
-    #edf4fa,
-    #d5e5f3
-  );
+  background: linear-gradient(135deg, #dceaf7, #edf4fa, #d5e5f3);
   font-family: Arial, sans-serif;
   color: #1e293b;
   overflow-x: clip;
@@ -235,7 +230,7 @@
 
 /* CONTENT SECTION */
 .admin-content-card {
-  background: rgba(255, 255, 255, 0.60);
+  background: rgba(255, 255, 255, 0.6);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border: 1px solid rgba(255, 255, 255, 0.8);
@@ -345,7 +340,7 @@
 .admin-analytics .admin-content-card {
   min-width: 0;
   padding: 25px;
-  background: rgba(255, 255, 255, 0.60);
+  background: rgba(255, 255, 255, 0.6);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }

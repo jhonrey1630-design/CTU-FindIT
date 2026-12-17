@@ -53,7 +53,7 @@ function Dashboard({
     text: string;
   } | null>(null);
 
-const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
+  const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
 
   useEffect(() => {
     async function loadDashboard() {
@@ -95,13 +95,9 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
     loadDashboard();
   }, []);
 
-  const lostCount = allItems.filter(
-    (item) => item.status === "lost"
-  ).length;
+  const lostCount = allItems.filter((item) => item.status === "lost").length;
 
-  const foundCount = allItems.filter(
-    (item) => item.status === "found"
-  ).length;
+  const foundCount = allItems.filter((item) => item.status === "found").length;
 
   const myItems = allItems;
 
@@ -119,25 +115,25 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
   }
 
   async function handleFeedbackSubmit(e: React.FormEvent<HTMLFormElement>) {
-  e.preventDefault();
+    e.preventDefault();
 
-  if (!fbMessage.trim()) return;
+    if (!fbMessage.trim()) return;
 
-  setFbSubmitting(true);
-  setFbStatus(null);
+    setFbSubmitting(true);
+    setFbStatus(null);
 
-  try {
-    const { error: insertError } = await supabase.from("feedback").insert({
-      user_id: currentUser?.id ?? null,
-      sender_name: currentUser?.fullName || "Student",
-      sender_email: currentUser?.email || "No email",
-      category: fbCategory,
-      rating: fbRating,
-      message: fbMessage.trim(),
-      status: "new",
-    });
+    try {
+      const { error: insertError } = await supabase.from("feedback").insert({
+        user_id: currentUser?.id ?? null,
+        sender_name: currentUser?.fullName || "Student",
+        sender_email: currentUser?.email || "No email",
+        category: fbCategory,
+        rating: fbRating,
+        message: fbMessage.trim(),
+        status: "new",
+      });
 
-    if (insertError) throw insertError;
+      if (insertError) throw insertError;
 
       // Clear the feedback form
       setFbMessage("");
@@ -146,13 +142,10 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
 
       // Display success popup
       setShowFeedbackSuccess(true);
-
     } catch (err) {
       setFbStatus({
         type: "error",
-        text: err instanceof Error
-          ? err.message
-          : "Failed to submit feedback.",
+        text: err instanceof Error ? err.message : "Failed to submit feedback.",
       });
     } finally {
       setFbSubmitting(false);
@@ -174,7 +167,9 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
         </a>
 
         <div className="nav-links">
-          <a href="#overview" className="nav-active">Home</a>
+          <a href="#overview" className="nav-active">
+            Home
+          </a>
           <a href="#actions">Services</a>
           <a href="#reports">My Reports</a>
           <a href="#feedback">Feedback</a>
@@ -222,10 +217,18 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
             </p>
 
             <div className="hero-buttons">
-              <button type="button" onClick={onReportLost} className="primary-btn">
+              <button
+                type="button"
+                onClick={onReportLost}
+                className="primary-btn"
+              >
                 Report Lost Item <span>↗</span>
               </button>
-              <button type="button" onClick={onBrowseItems} className="secondary-btn">
+              <button
+                type="button"
+                onClick={onBrowseItems}
+                className="secondary-btn"
+              >
                 Explore Items
               </button>
             </div>
@@ -319,7 +322,11 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
           </div>
 
           <div className="action-container">
-            <motion.div className="action-card lost-card" whileHover={{ y: -8 }} transition={{ duration: 0.25 }}>
+            <motion.div
+              className="action-card lost-card"
+              whileHover={{ y: -8 }}
+              transition={{ duration: 0.25 }}
+            >
               <div className="action-icon">🔎</div>
               <span className="action-number">01 / LOST</span>
               <h3>Lost an item?</h3>
@@ -332,7 +339,11 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
               </button>
             </motion.div>
 
-            <motion.div className="action-card found-card" whileHover={{ y: -8 }} transition={{ duration: 0.25 }}>
+            <motion.div
+              className="action-card found-card"
+              whileHover={{ y: -8 }}
+              transition={{ duration: 0.25 }}
+            >
               <div className="action-icon">🎒</div>
               <span className="action-number">02 / FOUND</span>
               <h3>Found something?</h3>
@@ -345,7 +356,11 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
               </button>
             </motion.div>
 
-            <motion.div className="action-card browse-card" whileHover={{ y: -8 }} transition={{ duration: 0.25 }}>
+            <motion.div
+              className="action-card browse-card"
+              whileHover={{ y: -8 }}
+              transition={{ duration: 0.25 }}
+            >
               <div className="action-icon">📦</div>
               <span className="action-number">03 / EXPLORE</span>
               <h3>Browse items</h3>
@@ -371,7 +386,11 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
               <span className="section-label">YOUR ACTIVITY</span>
               <h2>Recent reports</h2>
             </div>
-            <button type="button" className="view-all-btn" onClick={onBrowseItems}>
+            <button
+              type="button"
+              className="view-all-btn"
+              onClick={onBrowseItems}
+            >
               View all items ↗
             </button>
           </div>
@@ -394,7 +413,13 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
             <div className="items-grid">
               {recentItems.map((item) => (
                 <div key={item.id} className="browse-item-card">
-                  <span className={item.status === "lost" ? "item-type lost" : "item-type found"}>
+                  <span
+                    className={
+                      item.status === "lost"
+                        ? "item-type lost"
+                        : "item-type found"
+                    }
+                  >
                     {item.status === "lost"
                       ? "Lost Item"
                       : item.status === "found"
@@ -407,9 +432,17 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
                   <p>{item.description || "No extra details provided."}</p>
 
                   <div className="item-details">
-                    <p><strong>Location:</strong> {item.location}</p>
-                    <p><strong>Date:</strong> {item.date_lost_found || "No date provided"}</p>
-                    <p><strong>Status:</strong> {item.status === "claimed" ? "Claimed" : "Open"}</p>
+                    <p>
+                      <strong>Location:</strong> {item.location}
+                    </p>
+                    <p>
+                      <strong>Date:</strong>{" "}
+                      {item.date_lost_found || "No date provided"}
+                    </p>
+                    <p>
+                      <strong>Status:</strong>{" "}
+                      {item.status === "claimed" ? "Claimed" : "Open"}
+                    </p>
                   </div>
                 </div>
               ))}
@@ -424,7 +457,10 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
               <span className="section-label">HELP US IMPROVE</span>
               <h2>Send Feedback</h2>
             </div>
-            <p>Report a bug, suggest a feature, or share your experience with CTU FindIT.</p>
+            <p>
+              Report a bug, suggest a feature, or share your experience with CTU
+              FindIT.
+            </p>
           </div>
 
           <form
@@ -440,7 +476,13 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
           >
             <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
               <div style={{ flex: 1, minWidth: "180px" }}>
-                <label style={{ display: "block", fontWeight: 600, marginBottom: "6px" }}>
+                <label
+                  style={{
+                    display: "block",
+                    fontWeight: 600,
+                    marginBottom: "6px",
+                  }}
+                >
                   Category
                 </label>
                 <select
@@ -455,13 +497,21 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
                 >
                   <option value="Suggestion">Feature Suggestion</option>
                   <option value="Bug Report">Bug Report</option>
-                  <option value="Claim Experience">Claim / Return Experience</option>
+                  <option value="Claim Experience">
+                    Claim / Return Experience
+                  </option>
                   <option value="General">General Feedback</option>
                 </select>
               </div>
 
               <div style={{ flex: 1, minWidth: "180px" }}>
-                <label style={{ display: "block", fontWeight: 600, marginBottom: "6px" }}>
+                <label
+                  style={{
+                    display: "block",
+                    fontWeight: 600,
+                    marginBottom: "6px",
+                  }}
+                >
                   Rating
                 </label>
                 <select
@@ -484,7 +534,13 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
             </div>
 
             <div>
-              <label style={{ display: "block", fontWeight: 600, marginBottom: "6px" }}>
+              <label
+                style={{
+                  display: "block",
+                  fontWeight: 600,
+                  marginBottom: "6px",
+                }}
+              >
                 Message
               </label>
               <textarea
@@ -531,7 +587,7 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
           <p>© 2026 CTU FindIT. Made for the CTU Danao community.</p>
           <span>Lost it? Find it. Return it.</span>
         </footer>
-            </main>
+      </main>
 
       {/* FEEDBACK SUCCESS POPUP */}
       {showFeedbackSuccess && (
@@ -550,30 +606,21 @@ const [showFeedbackSuccess, setShowFeedbackSuccess] = useState(false);
             aria-modal="true"
             aria-labelledby="feedback-success-title"
           >
-            <div className="feedback-success-icon">
-              ✓
-            </div>
+            <div className="feedback-success-icon">✓</div>
 
-            <h2 id="feedback-success-title">
-              Feedback Submitted!
-            </h2>
+            <h2 id="feedback-success-title">Feedback Submitted!</h2>
 
             <p>
-              Thank you for sharing your thoughts with us.
-              Your feedback has been successfully sent to the CTU FindIT
-              administrators.
+              Thank you for sharing your thoughts with us. Your feedback has
+              been successfully sent to the CTU FindIT administrators.
             </p>
 
-            <button
-              type="button"
-              onClick={() => setShowFeedbackSuccess(false)}
-            >
+            <button type="button" onClick={() => setShowFeedbackSuccess(false)}>
               Okay, Got It
             </button>
           </motion.div>
         </motion.div>
       )}
-
     </div>
   );
 }

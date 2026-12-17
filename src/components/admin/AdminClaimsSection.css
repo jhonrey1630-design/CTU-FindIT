@@ -270,8 +270,12 @@
 
 /* Dark theme support when parent uses dark mode */
 :is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claims-heading p,
-:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claims-summary-card span,
-:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-card-header small,
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark)
+  .claims-summary-card
+  span,
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark)
+  .claim-card-header
+  small,
 :is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-reviewed,
 :is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claims-empty {
   color: #cbd5e1;
@@ -283,26 +287,37 @@
   color: #f8fafc;
 }
 
-:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claims-summary-card strong,
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark)
+  .claims-summary-card
+  strong,
 :is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-card-header h3,
 :is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-details-grid h4,
-:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-submitted-details h4,
-:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-admin-notes label {
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark)
+  .claim-submitted-details
+  h4,
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark)
+  .claim-admin-notes
+  label {
   color: #f8fafc;
 }
 
 :is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-details-grid p,
-:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-submitted-details p {
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark)
+  .claim-submitted-details
+  p {
   color: #e2e8f0;
 }
 
-:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-submitted-details {
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark)
+  .claim-submitted-details {
   background: #0f172a;
   color: #f8fafc;
 }
 
 :is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claims-filter select,
-:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark) .claim-admin-notes textarea {
+:is(.dark, .dark-mode, [data-theme="dark"], .admin-dark)
+  .claim-admin-notes
+  textarea {
   background: #0f172a;
   color: #f8fafc;
   border-color: #475569;
