@@ -43,6 +43,16 @@ type FeedbackItem = {
   created_at: string
 }
 
+const secondaryButtonStyle: React.CSSProperties = {
+  background: 'rgba(148, 163, 184, 0.16)',
+  color: 'inherit',
+  border: '1px solid rgba(148, 163, 184, 0.35)',
+  padding: '8px 12px',
+  borderRadius: '6px',
+  cursor: 'pointer',
+  fontWeight: 500
+}
+
 function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboardProps) {
   const [activePage, setActivePage] = useState('Dashboard')
   const [categoryMode, setCategoryMode] = useState<'lost' | 'found'>('lost')
@@ -177,7 +187,7 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
         supabase
           .from("items")
           .select("category, status, item_kind, date_lost_found")
-        ])
+      ])
 
       const results = [
         usersResult,
@@ -1046,14 +1056,17 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
                             <td style={{ padding: '12px' }}>
                               {user.student_id || 'N/A'}
                             </td>
-                            <td style={{ padding: '12px' }}>
-                              <button onClick={() => setSelectedUser(user)}>
+                            <td style={{ padding: '12px', whiteSpace: 'nowrap' }}>
+                              <button
+                                onClick={() => setSelectedUser(user)}
+                                style={secondaryButtonStyle}
+                              >
                                 View Details
                               </button>
 
                               <button
                                 onClick={() => openEditUser(user)}
-                                style={{ marginLeft: '5px' }}
+                                style={{ ...secondaryButtonStyle, marginLeft: '6px' }}
                               >
                                 Edit
                               </button>
@@ -1061,13 +1074,14 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
                               <button
                                 onClick={() => openDeleteUser(user)}
                                 style={{
-                                  marginLeft: '5px',
+                                  marginLeft: '6px',
                                   color: 'white',
                                   background: '#dc2626',
                                   border: 'none',
                                   padding: '8px 12px',
-                                  borderRadius: '5px',
-                                  cursor: 'pointer'
+                                  borderRadius: '6px',
+                                  cursor: 'pointer',
+                                  fontWeight: 500
                                 }}
                               >
                                 Delete
@@ -1124,14 +1138,17 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
                             <td style={{ padding: '12px' }}>
                               {user.role}
                             </td>
-                            <td style={{ padding: '12px' }}>
-                              <button onClick={() => setSelectedUser(user)}>
+                            <td style={{ padding: '12px', whiteSpace: 'nowrap' }}>
+                              <button
+                                onClick={() => setSelectedUser(user)}
+                                style={secondaryButtonStyle}
+                              >
                                 View Details
                               </button>
 
                               <button
                                 onClick={() => openEditUser(user)}
-                                style={{ marginLeft: '5px' }}
+                                style={{ ...secondaryButtonStyle, marginLeft: '6px' }}
                               >
                                 Edit
                               </button>
@@ -1139,13 +1156,14 @@ function AdminDashboard({ onLogout, darkMode, onToggleDarkMode }: AdminDashboard
                               <button
                                 onClick={() => openDeleteUser(user)}
                                 style={{
-                                  marginLeft: '5px',
+                                  marginLeft: '6px',
                                   color: 'white',
                                   background: '#dc2626',
                                   border: 'none',
                                   padding: '8px 12px',
-                                  borderRadius: '5px',
-                                  cursor: 'pointer'
+                                  borderRadius: '6px',
+                                  cursor: 'pointer',
+                                  fontWeight: 500
                                 }}
                               >
                                 Delete
