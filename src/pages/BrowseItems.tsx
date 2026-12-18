@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { MouseEvent, TouchEvent, TouchList } from "react";
 import { supabase } from "../lib/supabase";
 import "./BrowseItems.css";
 
@@ -30,7 +31,7 @@ type LightboxImage = {
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 4.0;
 
-function getTouchDistance(touches: React.TouchList) {
+function getTouchDistance(touches: TouchList) {
   const [a, b] = [touches[0], touches[1]];
   return Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
 }
@@ -76,9 +77,27 @@ function extractErrorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
+const ITEMS_PER_PAGE = 8;
+
+function getPageNumbers(currentPage: number, totalPages: number) {
+  return Array.from(
+    new Set([
+      1,
+      currentPage - 1,
+      currentPage,
+      currentPage + 1,
+      totalPages,
+    ]),
+  )
+    .filter((page) => page >= 1 && page <= totalPages)
+    .sort((a, b) => a - b);
+}
+
 function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
   const [searchText, setSearchText] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+
+  const [currentPage, setCurrentPage] = useState(1);
 
   const [selectedStatus, setSelectedStatus] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
@@ -303,7 +322,7 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
     pinchStartDistRef.current = null;
   }
 
-  function handleMouseDown(e: React.MouseEvent) {
+  function handleMouseDown(e: MouseEvent) {
     if (zoomScale <= 1) return;
 
     e.preventDefault();
@@ -316,7 +335,7 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
     };
   }
 
-  function handleMouseMove(e: React.MouseEvent) {
+  function handleMouseMove(e: MouseEvent) {
     if (!isDragging) return;
 
     didDragRef.current = true;
@@ -331,7 +350,7 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
     setIsDragging(false);
   }
 
-  function handleTouchStart(e: React.TouchEvent) {
+  function handleTouchStart(e: TouchEvent) {
     if (e.touches.length === 2) {
       setIsDragging(false);
       pinchStartDistRef.current = getTouchDistance(e.touches);
@@ -347,7 +366,7 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
     }
   }
 
-  function handleTouchMove(e: React.TouchEvent) {
+  function handleTouchMove(e: TouchEvent) {
     if (e.touches.length === 2 && pinchStartDistRef.current) {
       e.preventDefault();
 
@@ -461,6 +480,7 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
     }
   }
 
+
   const cleanSearch = searchText.trim().toLowerCase();
 
   const filteredItems = items.filter((item) => {
@@ -470,7 +490,9 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
       (appliedFilters.status === "found" && item.type === "Found Item");
 
     const matchesCategory =
-      !appliedFilters.category || item.category === appliedFilters.category;
+      !appliedFilters.category ||
+      item.category.trim().toLowerCase() ===
+        appliedFilters.category.trim().toLowerCase();
 
     const matchesStartDate =
       !appliedFilters.startDate || item.dateValue >= appliedFilters.startDate;
@@ -518,10 +540,46 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
     });
   }
 
+  // ==========================================
+  // PAGINATION
+  // ==========================================
+
+  const totalPages = Math.ceil(filteredItems.length / ITEMS_PER_PAGE);
+    console.log(
+    "Item dates:",
+    items.map((item) => ({
+      name: item.name,
+      dateValue: item.dateValue,
+    }))
+  );
+
+  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = startIndex + ITEMS_PER_PAGE;
+
+  const paginatedItems = filteredItems.slice(startIndex, endIndex);
+
+  const pageNumbers = getPageNumbers(currentPage, totalPages);
+
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchText, appliedFilters]);
+
+  useEffect(() => {
+    if (totalPages === 0 && currentPage !== 1) {
+      setCurrentPage(1);
+    } else if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   return (
     <div className="browse-page">
       <header className="browse-header">
-        <h2>CTU FindIT</h2>
+        <a href="#overview" className="brand">
+          <span className="brand-icon">⌕</span>
+          CTU <span>FindIT</span>
+        </a>
 
         <div className="browse-header-actions">
           <button
@@ -602,13 +660,15 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
                     onChange={(e) => setSelectedCategory(e.target.value)}
                   >
                     <option value="">All Categories</option>
-                    <option value="Electronics">Electronics</option>
-                    <option value="Personal Belongings">
-                      Personal Belongings
-                    </option>
-                    <option value="School Supplies">School Supplies</option>
-                    <option value="Clothing">Clothing</option>
-                    <option value="Others">Others</option>
+
+                    {[...new Set(items.map((item) => item.category.trim()))]
+                      .filter(Boolean)
+                      .sort()
+                      .map((category) => (
+                        <option key={category} value={category}>
+                          {category}
+                        </option>
+                      ))}
                   </select>
                 </div>
 
@@ -685,7 +745,7 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
             <div className="items-grid">
               {!loading &&
                 !error &&
-                filteredItems.map((item) => (
+                paginatedItems.map((item) => (
                   <div className="browse-item-card" key={item.id}>
                     <span
                       className={
@@ -752,6 +812,51 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
                   </div>
                 ))}
             </div>
+
+            {!loading && !error && totalPages > 1 && (
+            <div className="browse-pagination">
+              <p className="pagination-info">
+                Showing {startIndex + 1}–
+                {Math.min(endIndex, filteredItems.length)} of{" "}
+                {filteredItems.length} items
+              </p>
+
+              <div className="pagination-controls">
+                <button
+                  type="button"
+                  className="pagination-button"
+                  onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </button>
+
+                {pageNumbers.map((page) => (
+                  <button
+                    type="button"
+                    key={page}
+                    className={`pagination-button ${
+                      currentPage === page ? "active" : ""
+                    }`}
+                    onClick={() => setCurrentPage(page)}
+                  >
+                    {page}
+                  </button>
+                ))}
+
+                <button
+                  type="button"
+                  className="pagination-button"
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+                  }
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+            )}
           </section>
         </div>
 
