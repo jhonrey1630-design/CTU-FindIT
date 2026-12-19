@@ -8,6 +8,37 @@ import AdminDashboard from "./pages/AdminDashboard";
 import { supabase } from "./lib/supabase";
 import "./App.css";
 
+function ThemeIcon({ darkMode }: { darkMode: boolean }) {
+  return darkMode ? (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="#fbbf24"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+    </svg>
+  ) : (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+    </svg>
+  );
+}
+
 function App() {
   const [page, setPage] = useState("home");
   const [loading, setLoading] = useState(true);
@@ -15,7 +46,6 @@ function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const activeUserIdRef = useRef<string | null>(null);
 
-  // Check the logged-in user's role
   async function checkUserRole(userId: string) {
     const { data, error } = await supabase
       .from("user_roles")
@@ -30,7 +60,6 @@ function App() {
       return;
     }
 
-    // Accounts without an assigned role are treated as students.
     if (!data) {
       setUserRole("student");
       setPage("dashboard");
@@ -49,7 +78,6 @@ function App() {
     }
   }
 
-  // Check existing session and listen for authentication changes
   useEffect(() => {
     let mounted = true;
 
@@ -81,7 +109,6 @@ function App() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_IN" && session) {
-        // Ignore tab-focus token refreshes for the already signed-in user
         if (activeUserIdRef.current === session.user.id) {
           return;
         }
@@ -89,7 +116,6 @@ function App() {
         activeUserIdRef.current = session.user.id;
         setLoading(true);
 
-        // Run the database query outside the auth callback.
         setTimeout(() => {
           if (mounted) {
             checkUserRole(session.user.id).finally(() => {
@@ -113,7 +139,6 @@ function App() {
     };
   }, []);
 
-  // Dark mode state
   const [darkMode, setDarkMode] = useState(
     localStorage.getItem("ctu-findit-theme") === "dark"
   );
@@ -134,12 +159,26 @@ function App() {
       className="theme-toggle"
       onClick={() => setDarkMode(!darkMode)}
       title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: darkMode
+          ? "rgba(255, 255, 255, 0.1)"
+          : "rgba(23, 59, 87, 0.12)",
+        color: darkMode ? "#f8fafc" : "#173b57",
+        border: darkMode
+          ? "1px solid rgba(255, 255, 255, 0.2)"
+          : "1px solid rgba(23, 59, 87, 0.25)",
+        borderRadius: "8px",
+        padding: "8px 10px",
+        cursor: "pointer",
+      }}
     >
-      {darkMode ? "☀️" : "🌙"}
+      <ThemeIcon darkMode={darkMode} />
     </button>
   );
 
-  // Lost item form state
   const [lostTitle, setLostTitle] = useState("");
   const [lostCategory, setLostCategory] = useState("Personal Belongings");
   const [lostLocation, setLostLocation] = useState("");
@@ -225,7 +264,6 @@ function App() {
 
       let imageUrl: string | null = null;
 
-      // Upload image only if selected
       if (lostImage) {
         const safeFileName = lostImage.name.replace(
           /[^a-zA-Z0-9.-]/g,
@@ -269,7 +307,6 @@ function App() {
       }
 
       setLostMessage("");
-
       setLostTitle("");
       setLostCategory("Personal Belongings");
       setLostLocation("");
@@ -279,7 +316,6 @@ function App() {
 
       setShowLostSuccess(true);
       setPage("browse-items");
-
     } catch (error) {
       console.error("Lost item submission error:", error);
       setLostError("Something went wrong. Please try again.");
@@ -288,7 +324,6 @@ function App() {
     }
   }
 
-  // Loading screen
   if (loading) {
     return (
       <div
@@ -306,7 +341,6 @@ function App() {
     );
   }
 
-  // Account role error
   if (page === "role-error") {
     return (
       <div className="auth-page">
@@ -324,27 +358,21 @@ function App() {
           >
             Logout
           </button>
-                </div>
-
-        
+        </div>
       </div>
     );
   }
 
-  // Login page
   if (page === "login") {
     return (
       <Login
         onBack={() => setPage("home")}
         onRegister={() => setPage("register")}
-        onLogin={() => {
-          // Supabase authentication listener checks the user's role.
-        }}
+        onLogin={() => {}}
       />
     );
   }
 
-  // Register page
   if (page === "register") {
     return (
       <Register
@@ -354,7 +382,6 @@ function App() {
     );
   }
 
-  // Admin Dashboard
   if (page === "admin" && userRole === "admin") {
     return (
       <AdminDashboard
@@ -367,7 +394,6 @@ function App() {
     );
   }
 
-  // Student Dashboard
   if (page === "dashboard" && userRole === "student") {
     return (
       <Dashboard
@@ -388,7 +414,6 @@ function App() {
     );
   }
 
-  // Report Lost Item page
   if (page === "lost-item" && userRole === "student") {
     return (
       <div className="found-page">
@@ -536,10 +561,9 @@ function App() {
                 ? "Submitting..."
                 : "Submit Lost Item Report"}
             </button>
-                    </form>
+          </form>
         </div>
 
-        {/* LOST ITEM SUCCESS POPUP */}
         {showLostSuccess && (
           <div className="lost-success-overlay">
             <div
@@ -573,7 +597,6 @@ function App() {
     );
   }
 
-  // Report Found Item page
   if (page === "found-item" && userRole === "student") {
     return (
       <FoundItem
@@ -586,8 +609,6 @@ function App() {
     );
   }
 
-  // Browse Items page
-  // Browse Items page
   if (page === "browse-items" && userRole === "student") {
     return (
       <>
@@ -627,39 +648,38 @@ function App() {
         )}
 
         {showFoundSuccess && (
-        <div className="lost-success-overlay">
-          <div
-            className={`lost-success-modal ${darkMode ? "dark" : ""}`}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="found-success-title"
-          >
-            <div className="lost-success-icon">✓</div>
-
-            <h2 id="found-success-title">
-              Found Item Report Submitted!
-            </h2>
-
-            <p>
-              Thank you for reporting this found item!
-              Other CTU Danao students can now view your report
-              and hopefully recover their missing belongings.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => setShowFoundSuccess(false)}
+          <div className="lost-success-overlay">
+            <div
+              className={`lost-success-modal ${darkMode ? "dark" : ""}`}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="found-success-title"
             >
-              Okay, Got It
-            </button>
+              <div className="lost-success-icon">✓</div>
+
+              <h2 id="found-success-title">
+                Found Item Report Submitted!
+              </h2>
+
+              <p>
+                Thank you for reporting this found item!
+                Other CTU Danao students can now view your report
+                and hopefully recover their missing belongings.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setShowFoundSuccess(false)}
+              >
+                Okay, Got It
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
       </>
     );
   }
 
-  // Homepage
   return (
     <div className="app">
       <nav className="navbar">
@@ -702,7 +722,6 @@ function App() {
         </div>
       </nav>
 
-      {/* MOBILE DROPDOWN MENU */}
       {mobileMenuOpen && (
         <div className="mobile-nav-drawer">
           <a href="#home" onClick={() => setMobileMenuOpen(false)}>
