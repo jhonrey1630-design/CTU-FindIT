@@ -70,6 +70,7 @@ function getStrengthInfo(pw: string) {
 }
 
 function Register({ onLogin, onBack }: RegisterProps) {
+  const [studentId, setStudentId] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -78,7 +79,6 @@ function Register({ onLogin, onBack }: RegisterProps) {
 
   const strength = getStrengthInfo(password)
 
-
   async function handleRegister(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
@@ -86,9 +86,15 @@ function Register({ onLogin, onBack }: RegisterProps) {
     const formData = new FormData(form)
 
     const fullName = String(formData.get('fullName') || '').trim()
-    const studentId = String(formData.get('studentId') || '').trim()
+    const cleanStudentId = studentId.trim()
     const email = String(formData.get('email') || '').trim()
     const password = String(formData.get('password') || '')
+
+    if (!cleanStudentId || !/^\d+$/.test(cleanStudentId)) {
+      setSuccess('')
+      setError('Student ID must contain numbers only.')
+      return
+    }
 
     if (!password.trim()) {
       setSuccess('')
@@ -111,7 +117,7 @@ function Register({ onLogin, onBack }: RegisterProps) {
       options: {
         data: {
           full_name: fullName,
-          student_id: studentId,
+          student_id: cleanStudentId,
         },
       },
     })
@@ -128,6 +134,7 @@ function Register({ onLogin, onBack }: RegisterProps) {
           : 'Account created! Please check your email to confirm your account.'
       )
 
+      setStudentId('')
       setPassword('')
       setConfirmPassword('')
       form.reset()
@@ -154,7 +161,11 @@ function Register({ onLogin, onBack }: RegisterProps) {
           <input
             type="text"
             name="studentId"
-            placeholder="Enter your student ID"
+            inputMode="numeric"
+            pattern="\d*"
+            placeholder="Enter your student ID (numbers only)"
+            value={studentId}
+            onChange={(e) => setStudentId(e.target.value.replace(/\D/g, ''))}
             required
           />
 
