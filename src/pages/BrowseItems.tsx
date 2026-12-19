@@ -31,6 +31,37 @@ type LightboxImage = {
 const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 4.0;
 
+function ThemeIcon({ darkMode }: { darkMode: boolean }) {
+  return darkMode ? (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="#fbbf24"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+    </svg>
+  ) : (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+    </svg>
+  );
+}
+
 function getTouchDistance(touches: TouchList) {
   const [a, b] = [touches[0], touches[1]];
   return Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
@@ -480,7 +511,6 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
     }
   }
 
-
   const cleanSearch = searchText.trim().toLowerCase();
 
   const filteredItems = items.filter((item) => {
@@ -524,6 +554,7 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
       startDate,
       endDate,
     });
+    setCurrentPage(1);
   }
 
   function clearFilters() {
@@ -538,40 +569,16 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
       startDate: "",
       endDate: "",
     });
+    setCurrentPage(1);
   }
 
-  // ==========================================
-  // PAGINATION
-  // ==========================================
-
   const totalPages = Math.ceil(filteredItems.length / ITEMS_PER_PAGE);
-    console.log(
-    "Item dates:",
-    items.map((item) => ({
-      name: item.name,
-      dateValue: item.dateValue,
-    }))
-  );
-
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const safeCurrentPage =
+    totalPages === 0 ? 1 : Math.min(currentPage, totalPages);
+  const startIndex = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
   const endIndex = startIndex + ITEMS_PER_PAGE;
-
   const paginatedItems = filteredItems.slice(startIndex, endIndex);
-
-  const pageNumbers = getPageNumbers(currentPage, totalPages);
-
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchText, appliedFilters]);
-
-  useEffect(() => {
-    if (totalPages === 0 && currentPage !== 1) {
-      setCurrentPage(1);
-    } else if (currentPage > totalPages && totalPages > 0) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
+  const pageNumbers = getPageNumbers(safeCurrentPage, totalPages);
 
   return (
     <div className="browse-page">
@@ -587,8 +594,23 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
             className="theme-toggle"
             onClick={onToggleDarkMode}
             title={darkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              background: darkMode
+                ? "rgba(255, 255, 255, 0.1)"
+                : "rgba(23, 59, 87, 0.12)",
+              color: darkMode ? "#f8fafc" : "#173b57",
+              border: darkMode
+                ? "1px solid rgba(255, 255, 255, 0.2)"
+                : "1px solid rgba(23, 59, 87, 0.25)",
+              borderRadius: "8px",
+              padding: "8px 10px",
+              cursor: "pointer",
+            }}
           >
-            {darkMode ? "☀️" : "🌙"}
+            <ThemeIcon darkMode={darkMode} />
           </button>
 
           <button type="button" onClick={onBack}>
@@ -613,7 +635,10 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
                 type="text"
                 placeholder="Search items, locations, categories..."
                 value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
+                onChange={(e) => {
+                  setSearchText(e.target.value);
+                  setCurrentPage(1);
+                }}
               />
             </div>
 
@@ -814,48 +839,50 @@ function BrowseItems({ onBack, darkMode, onToggleDarkMode }: BrowseItemsProps) {
             </div>
 
             {!loading && !error && totalPages > 1 && (
-            <div className="browse-pagination">
-              <p className="pagination-info">
-                Showing {startIndex + 1}–
-                {Math.min(endIndex, filteredItems.length)} of{" "}
-                {filteredItems.length} items
-              </p>
+              <div className="browse-pagination">
+                <p className="pagination-info">
+                  Showing {startIndex + 1}–
+                  {Math.min(endIndex, filteredItems.length)} of{" "}
+                  {filteredItems.length} items
+                </p>
 
-              <div className="pagination-controls">
-                <button
-                  type="button"
-                  className="pagination-button"
-                  onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                  disabled={currentPage === 1}
-                >
-                  Previous
-                </button>
-
-                {pageNumbers.map((page) => (
+                <div className="pagination-controls">
                   <button
                     type="button"
-                    key={page}
-                    className={`pagination-button ${
-                      currentPage === page ? "active" : ""
-                    }`}
-                    onClick={() => setCurrentPage(page)}
+                    className="pagination-button"
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.max(1, prev - 1))
+                    }
+                    disabled={safeCurrentPage === 1}
                   >
-                    {page}
+                    Previous
                   </button>
-                ))}
 
-                <button
-                  type="button"
-                  className="pagination-button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(totalPages, prev + 1))
-                  }
-                  disabled={currentPage === totalPages}
-                >
-                  Next
-                </button>
+                  {pageNumbers.map((page) => (
+                    <button
+                      type="button"
+                      key={page}
+                      className={`pagination-button ${
+                        safeCurrentPage === page ? "active" : ""
+                      }`}
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  ))}
+
+                  <button
+                    type="button"
+                    className="pagination-button"
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+                    }
+                    disabled={safeCurrentPage === totalPages}
+                  >
+                    Next
+                  </button>
+                </div>
               </div>
-            </div>
             )}
           </section>
         </div>
